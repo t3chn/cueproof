@@ -5,6 +5,9 @@ import zipfile
 
 name, executable = sys.argv[1:]
 files = [(pathlib.Path(executable), pathlib.Path(executable).name), (pathlib.Path('README.md'), 'README.md'), (pathlib.Path('LICENSE'), 'LICENSE')]
+for sample in sorted(pathlib.Path('examples').glob('*')):
+    if sample.is_file():
+        files.append((sample, sample.as_posix()))
 if name.endswith('.zip'):
     with zipfile.ZipFile(name, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path, arcname in files:

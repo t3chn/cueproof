@@ -1,69 +1,87 @@
 # Cueproof
 
-Catch dropped lines and timing shifts before you publish subtitles or index a transcript. Compare a WhisperX JSON transcript or a reference SRT against an exported SRT. Cueproof runs offline and never rewrites either input.
+**Catch missing lines and late subtitles before you upload.**
 
-## Prebuilt binaries
+An export can keep every word and still bring a subtitle in half a second late. Cueproof compares your exported SRT with an earlier SRT or a WhisperX JSON transcript. It tells you which cue to open, where to seek and how far the timing moved.
 
-Download an archive and `SHA256SUMS` from [Releases](https://github.com/t3chn/cueproof/releases). The v0.1.0 builds target macOS Intel, Linux x86_64 (glibc), and Windows x86_64. Apple Silicon can use the Intel macOS build with Rosetta 2; a native Apple Silicon build is not included. Extract the archive and run `cueproof` (`cueproof.exe` on Windows) from a terminal.
+Runs offline. No audio, account or API key required. Your files stay untouched.
 
-Verify the downloaded archive against `SHA256SUMS`: on Linux run `sha256sum -c SHA256SUMS`; on macOS use `shasum -a 256 -c SHA256SUMS`. These commands require all listed archives in the same directory; alternatively compare the individual archive hash with its line in the file. In PowerShell use `Get-FileHash .\<archive-name> -Algorithm SHA256` and compare it with the corresponding line. Checksums detect corruption but do not authenticate the publisher.
+[Download Cueproof](https://github.com/t3chn/cueproof/releases/latest) · [Check a batch](#check-a-batch) · [Upgrade from 0.1](#upgrade-from-01)
 
-Binaries are unsigned; the macOS build is not notarized. Operating systems may display security warnings or block execution. Builds use Rust 1.88.0 and the committed lockfile; hosted runner images and packaging timestamps can change, so byte-for-byte reproducibility is not guaranteed.
+## Find a late subtitle
 
-## Try a 450 ms slip
+Pick the archive for your machine. Each includes the executable, license and sample files.
 
-Use a recent stable Rust toolchain with Cargo. From the repository root run
+| Machine | Archive ending |
+| --- | --- |
+| Mac with Apple Silicon | `aarch64-apple-darwin.tar.gz` |
+| Mac with Intel | `x86_64-apple-darwin.tar.gz` |
+| Linux x86_64 with glibc (built on Ubuntu 24.04) | `x86_64-unknown-linux-gnu.tar.gz` |
+| Windows x86_64 | `x86_64-pc-windows-msvc.zip` |
 
-```sh
-cargo build --release --locked
-./target/release/cueproof --tolerance-ms 250 examples/reference.srt examples/shifted.srt
-```
+Compare the archive's hash with its line in `SHA256SUMS` using `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. This checks integrity only. There is no publisher signature or Apple notarization. Your OS may warn or block execution.
 
-The second line starts and ends 450 ms late. The example intentionally exits with status 1.
-
-```json
-{"file":"reference","issues":[{"code":"drift","cue":2,"end_delta_s":0.45,"segment":2,"start_delta_s":0.45}]}
-```
-
-To install the command locally and try a matching transcript, run
+Extract the archive. Open a terminal in the extracted folder and run this on macOS or Linux.
 
 ```sh
-cargo install --locked --path .
-cueproof examples/reference.json examples/reference.srt
+./cueproof --human examples/reference.srt examples/shifted.srt > report.jsonl
 ```
 
-## Batch review and CI
+On Windows, use PowerShell.
+
+```powershell
+.\cueproof.exe --human examples/reference.srt examples/shifted.srt > report.jsonl
+```
+
+```text
+"reference"  00:00:03.450  segment 2 cue 2 Start +450 ms, end +450 ms. Check sync.
+Pairs checked: 1. Review: 1. Tolerance: 250 ms.
+```
+
+Seek to **00:00:03.450**. The second cue appears 450 ms late and disappears 450 ms late. Exit 1 is expected here. Replace the two paths with `examples/reference.json examples/reference.srt` for a clean check.
+
+## Check a batch
+
+Compare two folders of SRT files by relative path, including subfolders. A file on only one side gets a review entry. Use lowercase extensions and directories without symlinks.
 
 ```sh
-cueproof --redact --tolerance-ms 250 ./pairs > report.jsonl
+./cueproof --human originals/ exports/ > report.jsonl
 ```
 
-Use a dedicated folder containing matching lowercase extensions such as talk.json and talk.srt. The scan is nonrecursive. Use two explicit paths for SRT versus SRT. Output is one JSON object per pair. The default file field is the reference stem. Use --redact to replace it with a 1-based position in sorted order. The report omits transcript text.
+For WhisperX, put pairs such as `lecture.json` and `lecture.srt` together in one folder. This mode scans only the top level. Use `--redact` to replace filenames with sorted positions in both outputs.
+
+```sh
+./cueproof --human --redact --tolerance-ms 100 pairs/ > report.jsonl
+```
+
+The terminal summary goes to stderr. Standard output contains one JSON object per pair, without transcript text. A uniform nonzero shift across every start and end of at least two fully matched cues appears once in the summary as `Whole track`. JSON retains individual violations. A small uniform offset can be informational within tolerance.
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | No issues detected |
-| 1 | Review the report, including missing or unreadable files |
-| 2 | Invalid command or no usable input directory |
+| 0 | All pairs checked without issues at the chosen tolerance |
+| 1 | Review differences, incomplete checks or input errors |
+| 2 | Invalid arguments, unreadable directory or no usable files |
 
-## Reading a report
+## Upgrade from 0.1
 
-- **export_text** marks the first text difference. A negative delta_chars indicates a shorter export. Comparison ignores whitespace and normalizes Unicode to NFC. Timing comparisons stop for that pair if the text differs.
-- **disjoint_time** means a reference segment has no overlap with its corresponding cue range. This check runs by default.
-- **drift** requires --tolerance-ms. The start or end changed by more than the threshold. It applies when the text boundaries of a segment match the outer boundaries of its corresponding cues. Positive seconds mean later. Inner boundaries of merged cues cannot be measured reliably.
-- **no_words**, **word_text**, **word_time**, **word_disjoint** and **flat_index** point to incomplete or inconsistent word alignment.
-- **segment_time**, **cue_time** and **overlap_review** flag invalid intervals or overlapping cues. Simultaneous speakers may legitimately overlap.
+**Timing checks now default to 250 ms.** A difference exactly at the limit passes unless intervals are disjoint. Use `--tolerance-ms 0` for exact timing. Incomplete comparisons now exit 1. JSON adds `timing` and `tolerance_ms`. Read all issues, since one pair may have several.
 
-Positions start at 1 and refer to file order. A segment is a reference JSON segment or reference SRT cue. A cue refers to the export unless the report specifies the reference side.
+- `drift` and `disjoint_time` give signed deltas in seconds. Positive means later. Positions start at 1 in file order. `at_ms` points to the export start, or the reference for a deletion.
+- `internal_unchecked` marks a split or merge. Cueproof checks the outer edges when the normalized text matches. Review internal timing manually.
+- `export_text` marks a changed or unmatched region. `delta_chars` compares normalized character counts. A missing side has null positions. With text changes, timing resumes at unique matching cues in order. Repeated or reordered lines can be ambiguous (`ambiguous_unchecked`). Locations inside gaps are candidates.
+- `checked_edges` counts measured start/end comparisons. `unchecked_edges` counts internal boundaries by side and two edges per unmatched position in the longer side of each gap. A null timing report means the pair could not be read or parsed.
+- `cue_time`, `segment_time` and `overlap_review` flag interval problems. Check simultaneous speakers before editing. Word checks flag missing alignment, text mismatches, reversed starts, invalid or disjoint times, excursions beyond a segment by more than 250 ms and inconsistent `word_segments`.
 
-## Limits
+## What you need
 
-Use trusted UTF-8 files. Each pair is read into memory. Plain SRT needs numbered blocks, blank separators and HH:MM:SS,mmm timestamps. JSON needs a segments array with text, start and end in seconds. Word checks use words with word, start and end. A top-level word_segments list is optional. See the [sample](examples/reference.json).
+Use trusted UTF-8 files in the same language. SRT needs numbered blocks, blank separators and HH:MM:SS,mmm timestamps. WhisperX JSON needs a `segments` array with text, start and end in seconds. Word alignment uses `words` with word, start and end. See the [sample](examples/reference.json).
 
-Translations, markup, speaker labels and intentional edits can trigger a mismatch. Both files may share the same timing error. Cueproof cannot verify speech against audio. Check flagged lines before making edits.
+Text uses Unicode NFC and collapses whitespace. Line and cue breaks count as spaces. Missing spaces, markup, word highlighting, intentional edits and reflow in scripts without spaces can trigger review. Each pair is read into memory. Cueproof cannot check speech against audio or detect errors shared by both files.
 
-## Contributing
+## Build and contribute
 
-Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`. For bug reports include synthetic inputs, expected behavior, actual output and the version from `cueproof --version`. Keep private recordings, transcripts and identifying filenames out of issues.
+Run `cargo build --release --locked` with Rust 1.88 or newer. Check changes with `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`. Main builds all four archives. Pushing a matching `vX.Y.Z` tag publishes after native tests and extracted CLI checks. Runner images and timestamps may change archive bytes.
+
+Report problems with synthetic files, expected behavior and `cueproof --version`. Keep private transcripts and filenames out of issues.
 
 [MIT license](LICENSE)
