@@ -2,6 +2,14 @@
 
 Catch dropped lines and timing shifts before you publish subtitles or index a transcript. Compare a WhisperX JSON transcript or a reference SRT against an exported SRT. Cueproof runs offline and never rewrites either input.
 
+## Prebuilt binaries
+
+Download an archive and `SHA256SUMS` from [Releases](https://github.com/t3chn/cueproof/releases). The v0.1.0 builds target macOS Intel, Linux x86_64 (glibc), and Windows x86_64. Apple Silicon can use the Intel macOS build with Rosetta 2; a native Apple Silicon build is not included. Extract the archive and run `cueproof` (`cueproof.exe` on Windows) from a terminal.
+
+Verify the downloaded archive against `SHA256SUMS`: on Linux run `sha256sum -c SHA256SUMS`; on macOS use `shasum -a 256 -c SHA256SUMS`. These commands require all listed archives in the same directory; alternatively compare the individual archive hash with its line in the file. In PowerShell use `Get-FileHash .\<archive-name> -Algorithm SHA256` and compare it with the corresponding line. Checksums detect corruption but do not authenticate the publisher.
+
+Binaries are unsigned; the macOS build is not notarized. Operating systems may display security warnings or block execution. Builds use Rust 1.88.0 and the committed lockfile; hosted runner images and packaging timestamps can change, so byte-for-byte reproducibility is not guaranteed.
+
 ## Try a 450 ms slip
 
 Use a recent stable Rust toolchain with Cargo. From the repository root run

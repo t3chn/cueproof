@@ -1,0 +1,74 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            executable: cueproof
+            extension: tar.gz
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            executable: cueproof
+            extension: tar.gz
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            executable: cueproof.exe
+            extension: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.88.0
+          targets: ${{ matrix.target }}
+      - run: cargo test --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package and verify extracted executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          name=cueproof-v0.1.0-${{ matrix.target }}.${{ matrix.extension }}
+          python scripts/package.py "$name" "target/${{ matrix.target }}/release/${{ matrix.executable }}"
+          mkdir extracted
+          python -m ${{ matrix.extension == 'zip' && 'zipfile' || 'tarfile' }} -e "$name" extracted
+          python scripts/smoke.py "extracted/${{ matrix.executable }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: cueproof-v0.1.0-*.${{ matrix.extension }}
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.event.before == '415d03c3ce6e7703c4d0309942a592321fae01a6'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          test "$(ls cueproof-v0.1.0-* | wc -l)" -eq 3
+          sha256sum cueproof-v0.1.0-* > SHA256SUMS
+          gh release create v0.1.0 --target "$GITHUB_SHA" --title 'Cueproof v0.1.0' --notes 'First release. Binaries are unsigned; macOS builds are not notarized. See README for usage and checksum verification.' cueproof-v0.1.0-* SHA256SUMS
+          mkdir ../downloaded
+          gh release download v0.1.0 --dir ../downloaded
+          cd ../downloaded
+          sha256sum -c SHA256SUMS
+          test "$(ls cueproof-v0.1.0-* | wc -l)" -eq 3
