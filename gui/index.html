@@ -6,20 +6,33 @@
 <title>Cueproof</title>
 <style>@@CSS</style>
 <main>
-<header><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#08675e"/><path stroke="white" stroke-width="3" d="M7 13h17M7 20h8m2 1 4 4 9-11" fill="none"/></svg>Cueproof</strong>
+<header>
+<div class="signature"><i></i><span id="title"></span></div>
 <span id="offline"></span><button id="lang">RU</button></header>
-<section class="hero">@@SCENE<div><h1 id="title"></h1><p id="intro"></p></div></section>
+<div class="mast">
+<div><h1>Cueproof</h1><p id="intro"></p></div>
+<svg viewBox="0 0 330 144" aria-hidden="true">
+<defs><pattern id="ink" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6"/></pattern></defs>
+<g transform="translate(28 6) skewX(-12)">
+<path d="M0 10H229V65H0zM66 75H295V130H66z" fill="url(#ink)"/>
+<path fill="#ff5024" d="M0 0H229V55H0zM66 65H295V120H66z"/>
+<path stroke="#181815" stroke-width="7" d="M18 17H130M141 17H180M18 35H74M85 35H165M84 82H196M207 82H246M84 100H140M151 100H231"/>
+</g>
+<path d="M218 2V141" stroke="#161613" stroke-width="2"/><path d="M209 2H227L218 14Z"/>
+</svg>
+</div>
 <section class="panel">
+<div class="meter" aria-hidden="true"></div>
 <div class="pair">
 <label class="drop"><input type="file" accept=".srt,.json"><b></b><span></span><small></small></label>
 <label class="drop"><input type="file" accept=".srt"><b></b><span></span><small></small></label>
 </div>
 <div class="actions"><label><span id="tol"></span> <select id="limit"><option>0</option><option>100</option><option selected>250</option><option>500</option><option>1000</option></select></label>
-<button id="reset"></button><button id="check" disabled></button></div>
+<button id="demo"></button><button id="reset"></button><button id="check" disabled></button></div>
 <p id="error" role="alert"></p>
 </section>
 <section id="output" aria-live="polite"></section>
-<footer><button id="demo"></button><span id="privacy"></span></footer>
+<footer><span id="privacy"></span><span>v@@VERSION</span></footer>
 <noscript>Please enable JavaScript to compare files locally.</noscript>
 </main>
 <script id="engine" type="text/plain">@@WASM</script>

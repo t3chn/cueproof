@@ -113,7 +113,7 @@ function draw() {
     tol:t('Allow shifts up to (ms)','Допустимый сдвиг (мс)'),
     check:busy?t('Checking…','Проверяем…'):t('Compare files','Сравнить файлы'),
     reset:busy?t('Cancel','Отменить'):t('Clear','Очистить'),
-    demo:t('Try the ferry example →','Проверить на примере с паромом →'),
+    demo:t('Try a sample','Пример'),
     privacy:t('Files stay on this device.','Файлы остаются на вашем устройстве.')
   };
   for(const [id,label] of Object.entries(labels)) $(id).textContent=label;
@@ -121,7 +121,7 @@ function draw() {
     const title=i?t('Export','После экспорта'):t('Original','Оригинал');
     slot.querySelector('input').setAttribute('aria-label',title);
     slot.querySelector('b').textContent=title;
-    slot.querySelector('span').textContent=files[i]?.name||t('Choose a file or drop it here','Выберите или перетащите файл');
+    slot.querySelector('span').textContent=files[i]?.name||t('+ Choose or drop a file','+ Выберите или перетащите файл');
     slot.querySelector('small').textContent=files[i]?t('Click to replace','Нажмите, чтобы заменить'):i?'SRT':'SRT · WhisperX JSON';
     slot.classList.toggle('loaded',!!files[i]);
   });
@@ -173,6 +173,25 @@ function describe(issue){
     word_disjoint:t('Word outside segment','Слово вне сегмента')
   })[code]||t('Check time boundaries','Проверьте границы времени');
 }
+function timeline(row,issue){
+  const a=issue.at_ms, b=issue.until_ms;
+  const start=a-Math.round(issue.start_delta_s*1000);
+  const end=b-Math.round(issue.end_delta_s*1000);
+  const left=Math.min(start,a), width=Math.max(end,b)-left;
+  const axis=add(row,'div','','axis');
+  for(const [name,from,to] of [['A',start,end],['B',a,b]]){
+    add(axis,'div',name);
+    const track=add(axis,'div','','track');
+    const bar=add(track,'div','','strip');
+    bar.style.left=(from-left)*100/width+'%';
+    bar.style.width=(to-from)*100/width+'%';
+    const label=clock(from)+' – '+clock(to);
+    track.title=label;
+    track.setAttribute('aria-label',label);
+    add(bar,'span',label);
+    add(bar,'span',clock(from),'short');
+  }
+}
 function results({count,timing,items,start}){
   const out=$('output');
   out.replaceChildren();
@@ -192,6 +211,7 @@ function results({count,timing,items,start}){
     if(issue.cue)parts.push((issue.side==='reference'?t('Original ','Оригинал '):t('Export ','Экспорт '))+pos('cue'));
     if(issue.word)parts.push(t('Word ','Слово ')+issue.word);
     add(info,'p',parts.join(' · '),'muted');
+    if (issue.until_ms!=null) timeline(row,issue);
   }
   if(count>40){
     const pager=add(box,'div','','pager');

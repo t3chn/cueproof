@@ -204,6 +204,8 @@ struct Shift {
     segment: usize,
     cue: usize,
     at_ms: i64,
+    #[cfg(target_arch = "wasm32")]
+    until_ms: i64,
     start: i64,
     end: i64,
     code: &'static str,

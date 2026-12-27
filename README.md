@@ -14,9 +14,9 @@ One file for **Mac, Windows and Linux**. Double-click it to open in your browser
 2. Drop the new SRT into **Export**.
 3. Choose **Compare files**. Open the marked times in your subtitle editor.
 
-No files handy? Click **Try the ferry example**. The words match, but the second subtitle appears almost half a second late.
+No files handy? Click **Try a sample**. The words match, but the second subtitle appears almost half a second late.
 
-![The original line starts at 3 seconds and the export starts at 3.450 seconds](docs/timing.svg)
+The black bar **A** shows the original timing. The orange bar **B** shows when the exported line appears. Each pair has its own scale.
 
 ## What should I fix?
 

@@ -49,7 +49,11 @@ pub extern "C" fn page(start: usize) -> usize {
                 &slice
                     .iter()
                     .map(|e| match e {
-                        Entry::Shift(d) => d.value(),
+                        Entry::Shift(d) => {
+                            let mut v = d.value();
+                            v["until_ms"] = json!(d.until_ms);
+                            v
+                        }
                         Entry::Other(v) => v.clone(),
                     })
                     .collect::<Vec<_>>(),

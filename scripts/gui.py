@@ -4,12 +4,8 @@ from pathlib import Path
 
 wasm = Path('target/wasm32-unknown-unknown/release/cueproof.wasm').read_bytes()
 page = Path('gui/index.html').read_text(encoding='utf8')
-scene = Path('docs/timing.svg').read_text().split('<rect x="396"')[0]
-scene = scene.replace('1080 458', '1080 250').replace('height="458"', 'height="250"')
-scene = scene.replace('translate(226 74)', 'translate(500 74)') + '</g></svg>'
-scene = scene.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" aria-hidden="true" ')
 for key, value in {
-    'SCENE': scene,
+    'VERSION': next(line.split('"')[1] for line in Path('Cargo.toml').read_text().splitlines() if line.startswith('version = ')),
     'CSS': Path('gui/style.css').read_text(encoding='utf8'),
     'APP': Path('gui/app.js').read_text(encoding='utf8'),
     'WASM': b64encode(wasm).decode(),

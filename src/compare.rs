@@ -66,6 +66,8 @@ impl Audit<'_> {
                 segment: x.start + 1,
                 cue: y.start + 1,
                 at_ms: from,
+                #[cfg(target_arch = "wasm32")]
+                until_ms: to,
                 start: ds,
                 end: de,
                 code,
