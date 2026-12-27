@@ -53,7 +53,9 @@ fn folder_workflow() {
     };
     fs::copy("examples/reference.json", &src).unwrap();
     check("missing_srt");
-    let original = fs::read_to_string("examples/reference.srt").unwrap();
+    let original = fs::read_to_string("examples/reference.srt")
+        .unwrap()
+        .replace("\r\n", "\n");
     fs::write(&sub, original.replace("ferry", "bus")).unwrap();
     check("export_text");
     fs::write(

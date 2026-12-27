@@ -47,7 +47,7 @@ jobs:
           path: cueproof-v0.1.0-*.${{ matrix.extension }}
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.event.before == '415d03c3ce6e7703c4d0309942a592321fae01a6'
+    if: github.event_name == 'push' && github.event.before == '96af05059ad4274e4855e041da930d40bbecb0e3'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
