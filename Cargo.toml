@@ -1,0 +1,15 @@
+[package]
+name = "cueproof"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Compare subtitle exports with a WhisperX transcript or reference SRT offline"
+repository = "https://github.com/t3chn/cueproof"
+publish = false
+
+[dependencies]
+serde_json = "1"
+unicode-normalization = "0.1"
+
+[profile.release]
+strip = true

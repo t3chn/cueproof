@@ -1,0 +1,10 @@
+{
+  "segments": [
+    {"text":"First light","start":1,"end":2,"words":[
+      {"word":"First","start":1,"end":1.5},{"word":"light","start":1.5,"end":2}
+    ]},
+    {"text":"The ferry leaves.","start":3,"end":5,"words":[
+      {"word":"The","start":3,"end":3.4},{"word":"ferry","start":3.4,"end":4},{"word":"leaves.","start":4,"end":5}
+    ]}
+  ]
+}
