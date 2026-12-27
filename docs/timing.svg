@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 458" width="1080" height="458" font-family="Arial, Helvetica, sans-serif">
+<title>The ferry leaves. Same subtitle, 450 milliseconds late.</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#18435b"/><stop offset="1" stop-color="#ed9670"/></linearGradient>
+ <pattern id="ticks" width="32" height="10" patternUnits="userSpaceOnUse"><path d="M0 0v10" stroke="#71838b" stroke-width="2"/></pattern>
+ <clipPath id="frame"><rect width="1080" height="458" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1080" height="458" fill="#101e27"/>
+<rect width="1080" height="200" fill="url(#sky)"/>
+<circle cx="805" cy="143" r="65" fill="#ffda95"/>
+<path d="M0 127L112 88 184 109 230 100 418 162 564 141 660 157 745 166 859 151 908 127 989 109 1080 69V199H0" fill="#384859"/>
+<path d="M0 137L155 117 288 154 433 178H0M688 184L780 169 899 161 1024 126 1080 131V193Z" fill="#193544"/>
+<path d="M0 177H1080V251H0" fill="#1b4251"/>
+<path d="M0 203L289 194 415 203 148 208ZM606 211L1080 189V199ZM0 240L630 235 1080 216V254H0" fill="#14313e"/>
+<path stroke="#dd956c" stroke-width="3" d="M748 181h110m-123 6h144m-109 6h57m-27 7h75m-128 10h81m-50 12h32"/>
+<g transform="translate(226 74)">
+<path d="M-95 117L26 107 90 116" fill="#87adad"/>
+<path d="M0 79H251L224 109H20Z" fill="#091f2a"/>
+<path d="M22 68H223V86H22ZM42 49H192V69H42ZM142 30H185V51H142Z" fill="#e8d5b6"/>
+<path stroke="#122e39" stroke-width="9" stroke-dasharray="12 6" d="M49 59H185M27 77H218M148 40H184"/>
+<path stroke="#ffd586" stroke-width="7" stroke-dasharray="7 16" d="M50 59h88"/>
+<path d="M65 48L60 22H84L90 48M135 28H192" fill="#173441" stroke="#173441" stroke-width="4"/>
+<path stroke="#122b37" stroke-width="3" d="M115 49V0M103 14H128"/>
+<path d="M6 90H241L236 96H11" fill="#f2754f"/>
+</g>
+<path d="M492 74q9 -6 17 3q6 -11 17 -9M543 51q6 -2 11 4q4 -7 12 -6" stroke="#1e3642" stroke-width="3" fill="none"/>
+<rect x="396" y="190" width="288" height="47" rx="5" fill="#091319" opacity=".93"/>
+<text x="540" y="222" text-anchor="middle" fill="white" font-size="29" font-weight="bold">The ferry leaves.</text>
+<rect x="182" y="280" width="850" height="10" fill="url(#ticks)"/>
+<g font-size="23" font-weight="bold">
+<text x="40" y="333" fill="#e4ecef">Original</text><text x="40" y="407" fill="#e4ecef">Export</text>
+<rect x="206" y="302" width="640" height="46" rx="7" fill="#8be4cd"/>
+<rect x="350" y="376" width="640" height="46" rx="7" fill="#ffb58a"/>
+<g fill="#10222b"><text x="226" y="333">3.000 s</text><text x="754" y="333">5.000 s</text>
+<text x="370" y="407">3.450 s</text><text x="898" y="407">5.450 s</text></g>
+<path d="M206 353V422M211 397H337l-10 -9m10 9-10 9" stroke="#ffb58a" stroke-width="3" fill="none"/>
+<text x="279" y="382" text-anchor="middle" fill="#ffb58a" font-size="21">+450 ms</text>
+</g></g></svg>

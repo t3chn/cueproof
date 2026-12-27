@@ -7,7 +7,22 @@ on:
 permissions:
   contents: read
 jobs:
+  interface:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
+      - run: cargo +1.88.0 build --locked --release --lib --target wasm32-unknown-unknown
+      - run: python3 scripts/gui.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: interface
+          path: target/Cueproof.html
+          if-no-files-found: error
   build:
+    needs: interface
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +64,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - uses: actions/download-artifact@v7
+        with:
+          name: interface
+          path: target
       - name: Package and verify extracted executable
         shell: bash
         run: |
@@ -58,6 +77,11 @@ jobs:
           mkdir extracted
           python -m ${{ matrix.extension == 'zip' && 'zipfile' || 'tarfile' }} -e "$name" extracted
           python scripts/smoke.py "extracted/${{ matrix.executable }}" "$VERSION"
+      - name: Test offline GUI in Chrome
+        shell: bash
+        run: |
+          npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node scripts/ui.cjs extracted/Cueproof.html 100000
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.target }}
@@ -82,9 +106,9 @@ jobs:
           set -euo pipefail
           cd dist
           tag="$GITHUB_REF_NAME"
-          files=("cueproof-$tag-aarch64-apple-darwin.tar.gz" "cueproof-$tag-x86_64-apple-darwin.tar.gz" "cueproof-$tag-x86_64-unknown-linux-gnu.tar.gz" "cueproof-$tag-x86_64-pc-windows-msvc.zip")
+          files=("Cueproof.html" "cueproof-$tag-aarch64-apple-darwin.tar.gz" "cueproof-$tag-x86_64-apple-darwin.tar.gz" "cueproof-$tag-x86_64-unknown-linux-gnu.tar.gz" "cueproof-$tag-x86_64-pc-windows-msvc.zip")
           sha256sum "${files[@]}" > SHA256SUMS
-          gh release create "$tag" --verify-tag --title "Cueproof $tag" --notes "Extract your archive and run the bundled examples. See README for CLI changes and checksum instructions. No publisher signatures or Apple notarization." "${files[@]}" SHA256SUMS
+          gh release create "$tag" --verify-tag --title "Cueproof $tag" --notes "Download Cueproof.html and double-click it to compare subtitles offline. No installation required. Platform archives also include the CLI for automation. CLI binaries have no publisher signatures or Apple notarization." "${files[@]}" SHA256SUMS
           mkdir ../downloaded
           gh release download "$tag" --dir ../downloaded
           cmp SHA256SUMS ../downloaded/SHA256SUMS

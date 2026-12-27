@@ -1,0 +1,68 @@
+const {chromium}=require('../target/gui-tools/node_modules/playwright-core');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+ const page=await browser.newPage({locale:'en-US',viewport:{width:1120,height:930},offline:true});
+ page.setDefaultTimeout(15000);
+ page.on('pageerror',e=>console.error(e));
+ const started=Date.now();
+ await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
+ await page.getByText('Check your subtitles',{exact:true}).waitFor();
+ console.log('Open',Date.now()-started);
+ const button=id=>page.locator('#'+id).click();
+ const inputs=page.locator('input');
+ const select=(i,name)=>inputs.nth(i).setInputFiles(path.join('examples',name));
+ await button('demo');
+ await page.getByText('Late by 450 ms').waitFor();
+ await page.screenshot({path:'target/preview-gui.png',fullPage:true});
+ await button('reset');
+ await select(0,'reference.json');
+ await select(1,'reference.srt');
+ await button('check');
+ await page.getByText('No issues found').waitFor();
+ await page.locator('#limit').selectOption('500');
+ assert.equal(await page.locator('article').count(),0);
+ await select(1,'shifted.srt');
+ await button('check');
+ await page.getByText('No issues found').waitFor();
+ await inputs.nth(1).setInputFiles({name:'bad.srt',mimeType:'text/plain',buffer:Buffer.from('bad')});
+ await button('check');
+ await page.getByText(/Check the exported SRT/).waitFor();
+ await button('reset');
+ await button('lang');
+ await page.setViewportSize({width:375,height:812});
+ await button('demo');
+ await page.getByText('Позже на 450 мс').waitFor();
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:'target/mobile.png',fullPage:true});
+ await button('reset');
+ await button('lang');
+ await page.setViewportSize({width:1120,height:930});
+ const size=Number(process.argv[3]||10000);
+ await page.evaluate(size=>{
+  const stamp=(t,d)=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')+','+d;
+  document.querySelectorAll('input').forEach((input,k)=>{
+    const d=k?'450':'000';
+    const lines=Array.from({length:size},(_,i)=>(i+1)+'\n'+stamp(i*3,d)+' --> '+stamp(i*3+2,d)+'\nMorning ferry '+i+'\n\n');
+    const dt=new DataTransfer();
+    dt.items.add(new File([lines.join('')],k?'b.srt':'a.srt'));
+    input.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true}));
+  });
+ },size);
+ await page.evaluate(()=>{document.getElementById('check').click();document.getElementById('reset').click()});
+ assert.equal(await page.locator('article').count(),0);
+ await page.evaluate(()=>{window.framesSeen=0;function tick(){window.framesSeen++; requestAnimationFrame(tick)}tick()});
+ const now=Date.now();
+ await button('check');
+ await page.locator('h2').waitFor();
+ const measurements=await page.evaluate(()=>[report.count,report.memory,framesSeen]);
+ console.log('All shifted',size,Date.now()-now,'ms, [count, wasm bytes, UI frames]',measurements);
+ assert.equal(measurements[0],size);
+ assert.equal(await page.locator('.line').count(),40);
+ await page.getByText('Next',{exact:true}).click();
+ await page.getByText('Original 41 · Export 41',{exact:true}).waitFor();
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

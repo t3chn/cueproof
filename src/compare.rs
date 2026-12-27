@@ -1,3 +1,4 @@
+use super::{Findings, Shift};
 use super::{Track, V, json};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -16,7 +17,7 @@ struct Audit<'a> {
     a: &'a Track,
     b: &'a Track,
     limit: i64,
-    flags: &'a mut Vec<V>,
+    flags: &'a mut dyn Findings,
     checked: usize,
     skipped: usize,
     offset: Option<i64>,
@@ -60,6 +61,17 @@ impl Audit<'_> {
         } else {
             return;
         };
+        if x.len() == 1 && y.len() == 1 {
+            self.flags.shift(Shift {
+                segment: x.start + 1,
+                cue: y.start + 1,
+                at_ms: from,
+                start: ds,
+                end: de,
+                code,
+            });
+            return;
+        }
         let mut loc = location();
         loc["code"] = json!(code);
         loc["start_delta_s"] = json!(ds as f64 / 1000.);
@@ -95,7 +107,7 @@ impl Audit<'_> {
     }
 }
 
-pub fn compare(a: Track, b: Track, limit: i64, flags: &mut Vec<V>) -> V {
+pub fn compare(a: Track, b: Track, limit: i64, flags: &mut dyn Findings) -> V {
     let mut audit = Audit {
         a: &a,
         b: &b,

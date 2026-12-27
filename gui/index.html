@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>Cueproof</title>
+<style>@@CSS</style>
+<main>
+<header><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#08675e"/><path stroke="white" stroke-width="3" d="M7 13h17M7 20h8m2 1 4 4 9-11" fill="none"/></svg>Cueproof</strong>
+<span id="offline"></span><button id="lang">RU</button></header>
+<section class="hero">@@SCENE<div><h1 id="title"></h1><p id="intro"></p></div></section>
+<section class="panel">
+<div class="pair">
+<label class="drop"><input type="file" accept=".srt,.json"><b></b><span></span><small></small></label>
+<label class="drop"><input type="file" accept=".srt"><b></b><span></span><small></small></label>
+</div>
+<div class="actions"><label><span id="tol"></span> <select id="limit"><option>0</option><option>100</option><option selected>250</option><option>500</option><option>1000</option></select></label>
+<button id="reset"></button><button id="check" disabled></button></div>
+<p id="error" role="alert"></p>
+</section>
+<section id="output" aria-live="polite"></section>
+<footer><button id="demo"></button><span id="privacy"></span></footer>
+<noscript>Please enable JavaScript to compare files locally.</noscript>
+</main>
+<script id="engine" type="text/plain">@@WASM</script>
+<script>@@APP</script>
+</html>
