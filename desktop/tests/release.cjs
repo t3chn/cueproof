@@ -10,10 +10,24 @@ const output=process.env.CUEPROOF_QA_DIR||'target/desktop';
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
 session(async p=>{
+  // The decoder worker exits as soon as it hands its transcript to the UI.
+  // After that Chromium may discard its response body, even on a live page.
+  const endpoint=new URL('/listen',p.url()).href;
   const scans=[];
-  p.on('response',response=>{
-    if(response.url().endsWith('/listen'))scans.push(response.json());
+  const completed=new Set();
+  p.on('request',request=>{
+    if(request.url()===endpoint)scans.push(request);
   });
+  p.on('response',response=>{
+    if(response.url()===endpoint&&response.status()===200)completed.add(response.request());
+  });
+  function assertNewScans(since){
+    assert.ok(scans.length>since,'Expected a new recognition request');
+    for(const scan of scans.slice(since)){
+      assert.equal(scan.method(),'POST');
+      assert.ok(completed.has(scan),'Recognition request did not return HTTP 200');
+    }
+  }
   async function download(name){
     const pending=p.waitForEvent('download');
     await p.click('#save');
@@ -53,11 +67,10 @@ session(async p=>{
     await p.locator('#film').evaluate(v=>v.pause());
     assert.match(draft.text,lang==='ru'?/спутник/iu:/satellite/i);
     assert.ok(draft.cues.every(c=>c.end-c.start<=6500 && c.end<=8000));
-    assert.ok(scans.length>count);
-    for(const result of await Promise.all(scans.slice(count))){
-      assert.equal(result.fallback,false,'Fast offline engine should be available');
-      assert.ok(result.words.length>0);
-    }
+    assertNewScans(count);
+    const engine=p.locator('#summary small[data-language]');
+    assert.equal(await engine.getAttribute('data-language'),lang);
+    assert.match(await engine.innerText(),/^GigaAM · /,'Fast offline engine should be available');
     const first=scans.length;
     await p.click('#audit');
     await p.waitForSelector('#draftBack');
@@ -73,6 +86,7 @@ session(async p=>{
     await p.click('#scan');
     await p.waitForSelector('#summary .totals strong');
     assert.equal(await p.innerText('#summary .totals strong'),draft.cues.length+' / '+draft.cues.length);
+    assertNewScans(first);
     assert.equal(hash(media),original);
     await p.click('#wipe');
     console.log(lang,'video to UTF-8 SRT, fast ASR, cached check, export and fresh import OK',draft.cues.length);
