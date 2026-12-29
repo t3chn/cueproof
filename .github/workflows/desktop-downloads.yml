@@ -1,0 +1,61 @@
+name: Check Desktop downloads
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            archive: macos-arm64.zip
+          - os: windows-2022
+            archive: windows-x64.zip
+          - os: ubuntu-24.04
+            archive: linux-x64.tar.gz
+          - os: ubuntu-24.04-arm
+            archive: linux-arm64.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Download the public archive and checksums without signing in
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          version=$(python -c 'import tomllib; print(tomllib.load(open("desktop/Cargo.toml","rb"))["package"]["version"])' | tr -d '\r')
+          root="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/desktop-v$version"
+          out=target/desktop/downloaded
+          mkdir -p "$out"
+          for file in SHA256SUMS "Cueproof-$version-$ARCHIVE"; do
+            curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
+              --connect-timeout 20 --max-time 300 --retry 2 -o "$out/$file" "$root/$file"
+          done
+          python -B scripts/test_desktop_download.py "$out" --checksums-only
+      - name: Prepare the browser test
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/desktop/browsers
+        run: |
+          set -euo pipefail
+          npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == ARM64 ]]; then
+            node target/gui-tools/node_modules/playwright-core/cli.js install chromium --only-shell
+            shell=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name headless_shell -print -quit)
+            test -x "$shell"
+            echo "CHROMIUM_EXECUTABLE=$shell" >> "$GITHUB_ENV"
+          fi
+      - name: Verify checksums, launch Desktop, listen, fix and re-open both sample files
+        run: python -B scripts/test_desktop_download.py target/desktop/downloaded
