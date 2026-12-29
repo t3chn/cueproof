@@ -1,0 +1,10 @@
+Cueproof Video local preview
+Vosk speech engine and small models from Alpha Cephei, Apache License 2.0
+https://alphacephei.com/vosk/models
+vosk-model-small-en-us-0.15 and vosk-model-small-ru-0.22 repackaged from ZIP into tar.gz.
+vosk-browser 0.0.8 by Ciaran O'Reilly, Apache License 2.0
+https://github.com/ccoreilly/vosk-browser
+Modified for embedded Blob loading without persistent model caching.
+Mediabunny 1.66.8 by Vanilagy and contributors, Mozilla Public License 2.0
+Unmodified bundle. Source: https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+UUID contributors, MIT. Cueproof, MIT.

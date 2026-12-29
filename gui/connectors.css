@@ -1,0 +1,89 @@
+#askText,#modelOptions{padding:12px 16px;border:1px solid}
+#reviewOthers,#modelOptions{font-size:14px;padding:7px 11px}
+#reviewOthers{border:1px solid;max-width:100%;margin:4px 0;text-align:left;line-height:1.35}
+#askText[hidden],#modelOptions[hidden],.modelDialog [hidden]{display:none}
+.finding .textQuery{border-color:transparent;border-bottom:1px dotted;padding:4px 1px;margin:4px 8px}
+.textNote{padding:11px 14px;margin:10px 0 14px;background:#fffdf8;border-left:3px solid var(--ink);font-size:15px}
+.textNote small{display:block;margin-top:5px;font:12px/1.4 var(--mono);color:#615c54}
+body:has(.modelDialog[open]){overflow:hidden}
+.modelDialog{color:var(--ink);background:var(--paper);border:0;padding:0;width:min(625px,96vw);
+  max-width:96vw;max-height:min(920px,94dvh);box-shadow:0 22px 85px #1716124f;font:16px/1.38 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.modelDialog::backdrop{background:#14141096}
+.modelDialog[open]{display:flex;flex-direction:column}
+.modelHead,.modelFoot{flex:none}
+.modelHead,.modelActions,.modelSummary,.modelPager,.modelAuth,.modelSwitches{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.modelHead{padding:20px 26px 14px}
+.modelHead h2{font-size:clamp(23px,4vw,31px);letter-spacing:-.04em}
+.modelHead h2:before{content:"";display:inline-block;width:6px;height:.77em;background:var(--signal);margin-right:11px}
+.modelClose{font:30px/1 Arial,sans-serif;padding:4px 6px}
+.modelClose:hover:not(:disabled){text-decoration:none;background:#eae7dc}
+.modelScroll{min-height:0;padding:0 26px 16px;overflow-y:auto;overscroll-behavior:contain}
+.modelIntro{color:#4f4c46;font-size:15px;margin-bottom:16px}
+.modelField,.modelChoice,.modelConfig,.modelDetails,.modelPlan{display:grid;min-width:0;gap:12px}
+.modelField{gap:4px;font-weight:600;font-size:14px;line-height:1.3;align-self:end}
+.modelDialog :is(input:not([type=checkbox]),select){min-width:0;display:block;margin:0;padding:9px 11px;
+  font-family:inherit;font-size:16px;font-weight:400;line-height:1.3;
+  border-radius:0;width:100%;background:#fffefb;border:1px solid #99958b;color:var(--ink);height:42px;text-overflow:ellipsis}
+.modelDialog :is(input,select,button,a):focus-visible{outline:2px solid #154598;outline-offset:2px}
+.modelPick,.modelPicker,.modelAdapters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.modelPick .modelLink{min-height:42px}
+.modelAdapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.modelDialog .modelOutline,.modelBack{border:1px solid var(--ink);padding:8px 14px;min-height:42px;font-size:15px}
+.modelDialog :disabled{cursor:default;opacity:.46}
+.modelDialog .modelLink{font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.modelDialog a{color:inherit;font-size:14px}
+.modelCost,.modelPlan p{font-size:14px;color:#514b43}
+.modelCost:not(:empty){border-left:2px solid #a59989;padding-left:10px}
+.modelPlan:empty,.modelChoice:empty,.modelDetails:empty,.modelCost:empty,.modelStatus:empty,.modelAuth:empty{display:none}
+.modelPlan{font-size:15px;gap:10px;overflow-wrap:anywhere}
+.planSignIn{background:#101010;color:white;border-radius:7px;min-height:44px;padding:10px 18px}
+.modelWelcome{padding:15px;background:white}
+.modelWelcome p{margin:8px 0}
+.modelSelection{margin-top:19px;border-top:1px solid #bdb9ad}
+.modelSummary,.modelSwitches{flex-wrap:wrap;gap:6px 14px}
+.modelSummary{padding:10px 0;font-size:15px}
+.modelPreview{display:grid;gap:5px}
+.modelItem{display:grid;grid-template-columns:auto minmax(0,1fr);cursor:pointer;gap:12px;background:#ebe8df;
+  font-size:15px;padding:12px 14px;overflow-wrap:anywhere;border:1px solid transparent}
+.modelItem:has(input:checked){background:#fffefb;border-color:#d3cfc5}
+.modelItem input{margin:1px 0;accent-color:var(--ink);height:18px;width:18px}
+.modelItem b{display:block;font:600 12px/1.5 var(--mono);margin-bottom:6px;color:#665d51}
+.modelItem p{display:grid;grid-template-columns:94px minmax(0,1fr);gap:6px;margin-top:4px;white-space:pre-wrap}
+.modelItem p span:first-child{font-size:13px;color:#60584c;padding-top:1px}
+.modelPager{font-size:14px;margin-top:8px}
+.modelFoot{padding:14px 26px 22px;border-top:1px solid #c7c1b3;overflow-wrap:anywhere}
+.modelUsage{font:12px/1.4 var(--mono);margin-bottom:9px;color:#454139;max-height:4.2em;overflow:auto}
+.modelStatus{font-size:14px;margin-bottom:12px;max-height:6.9em;overflow:auto}
+.modelError{color:#8d260c}
+.modelActions{justify-content:end}
+.modelSend{padding:10px 16px;background:var(--signal);font-weight:700;min-height:42px}
+.modelSend:disabled{opacity:1;background:#e1ded5;color:#68635b}
+@media(max-width:550px){
+  .modelHead,.modelScroll,.modelFoot{padding-left:16px;padding-right:16px}
+  .modelHead{padding-top:12px;padding-bottom:8px}
+  .modelIntro{font-size:14px}
+  .modelPick,.modelAdapters,.modelPicker{grid-template-columns:minmax(0,1fr);gap:8px}
+  .modelDialog .modelLink{min-height:32px;text-align:left}
+  .modelItem{padding:10px;gap:8px}
+  .modelItem p{display:block}
+  .modelItem p span:first-child{display:block;font-size:12px;font-weight:600}
+  .modelFoot{padding-top:11px;padding-bottom:14px}
+  .modelActions{gap:8px;flex-wrap:wrap}
+  .modelSend,.modelBack{font-size:14px;padding:8px 11px}
+}
+.modelBrief{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modelBrief b{font:600 14px/1.4 var(--mono);overflow-wrap:anywhere}
+@media(max-width:550px){
+  .modelPick:has(.modelLink:not([hidden])){grid-template-columns:minmax(0,1fr) auto}
+  .modelPick .modelLink{min-height:42px}
+}
+.modelTrial{border-top:1px solid #cdc6b9;padding-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.modelTrial p{font-size:13px;color:#514b43}
+.textNote:focus-visible{outline:2px solid #154598;outline-offset:2px}
+@media(max-width:550px){.modelTrial{grid-template-columns:minmax(0,1fr);gap:0}}
+.modelFormat{display:flex;gap:9px;align-items:center;color:#514b43;font-size:14px;cursor:pointer}
+.modelFormat input[type=checkbox]{flex:none;margin:0;accent-color:var(--ink);width:17px;height:17px}
+.modelAuth{flex-wrap:wrap}
+.textNote.disagreement{border-left-color:var(--signal)}
+.textNote .localHint{border-top:1px solid #cdc6b9;padding-top:9px;margin-top:9px;font-size:14px}
+.textNote,.modelItem,.modelAuth{overflow-wrap:anywhere}

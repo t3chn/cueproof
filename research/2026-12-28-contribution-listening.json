@@ -1,0 +1,643 @@
+{
+  "method": "Follow-up chosen after seeing that the additional fitted decisions had few D ratings. One AI listener compared original speech with aligned text pairs, blinded to the selection group, before joining the marks back to the predictions. Each of 30 previously unreviewed out-of-priority decisions from the fitted score was mixed with two controls from the same set and language. Cases were shuffled. Ratings from the fixed definitions in 2026-12-28-text-listening.json. Only speech adjacent to the difference was checked unless more context was needed. Not a human reference or a random sample of all subtitles.",
+  "meta": {
+    "seed": "cueproof:contribution:1:",
+    "digest": "0b3ade556432b6784ec2110ec2fdcab16fff399481de3ecf87770630157096c6",
+    "order": "8d436ee1f86916ae3dd4c9d43feb89cf1169d50a2bee788e82ffa7f33d707d86"
+  },
+  "ratings": "EDAEEDAAED DADADAADDN DEDAEDDEAD ADADEDEEAD DEDEAAEAAE EADAEDEDEE DDEDAEEEAD DADEEDEEAE NDEAUAAEUD",
+  "notes": {
+    "1": "Need rather than needs. Agreement only.",
+    "2": "The last word referendum cuts off. An opening thanks is also omitted.",
+    "3": "The year 2009 is audible.",
+    "4": "And rather than on, plus there. Same substance.",
+    "5": "Indeed obviously omitted.",
+    "6": "And I agree at the start, no standalone do.",
+    "7": "Do is audible.",
+    "8": "For is audible and will is not repeated.",
+    "9": "Vocative colleagues omitted.",
+    "10": "Starts at for a more, no terrorism.",
+    "11": "Starts at it is our duty.",
+    "12": "And a minimum, no extra s.",
+    "13": "Starts at therefore, no or others.",
+    "14": "Name before the year appears audible despite a click.",
+    "15": "The uncaptioned start And this is cut short after demand.",
+    "16": "INTA committee audible.",
+    "17": "White noise audible, recognition dropped the onset.",
+    "18": "Recording starts after so this.",
+    "19": "Starts at and finally without cases.",
+    "20": "Single or double consonant in the same name.",
+    "21": "No oil at the start.",
+    "22": "Adverb moved.",
+    "23": "Starts on must. Neither subject is clearly audible.",
+    "24": "No convincing repeated prefix in the audio.",
+    "25": "In rather than on.",
+    "26": "No ever before from a slowing economy.",
+    "27": "Second name sounds like Pkhuta rather than Bkhuta. The other spelling discrepancy is weak.",
+    "28": "Stumble before repeating the full word.",
+    "29": "Hesitation after deforestation.",
+    "30": "Starts at that is what, not us.",
+    "31": "Ending of tourist adjective faint but present.",
+    "32": "Starts at and as a result. No problems.",
+    "33": "In prison sounds closer to the recording.",
+    "34": "No areas before a lot.",
+    "35": "Do not let versus we should not let. Same recommendation and polarity.",
+    "36": "Year is missing at the beginning.",
+    "37": "By simply instead of simply by.",
+    "38": "European Commission is shortened to Commission.",
+    "39": "December twenty ten clearly audible despite some paraphrasing.",
+    "40": "Digital Europe programme is audible. Caption says digital year programme.",
+    "41": "The opening is about values is not in the recording.",
+    "42": "Spelling of chairman and agreement need editing. English name pronounced with an accent.",
+    "43": "Packs or pacts is audible rather than packages. Needs review.",
+    "44": "Omitted connective that.",
+    "45": "Coronavirus is audible in full.",
+    "46": "Objective of is audible.",
+    "47": "Address to chair omitted.",
+    "48": "Both Ljubljana and Paris are audible.",
+    "49": "Silence before at, no extra words.",
+    "50": "Of course and the omitted.",
+    "51": "Article absent before apprenticeship.",
+    "52": "Only one occurrence of member state. But is audible.",
+    "53": "Percent is clearly audible after thirty but missing from subtitle.",
+    "54": "A cough, no Mr President here.",
+    "55": "You see omitted.",
+    "56": "No most at the beginning.",
+    "57": "Determiners and I think omitted.",
+    "58": "Starts at when, no force.",
+    "59": "The point and has reformed rather than this point and has now reformed.",
+    "60": "Long repeated. A hundred versus one hundred.",
+    "61": "Percent after eighty missing from the caption.",
+    "62": "Starts at Europe, without west.",
+    "63": "Switch out rather than switch off. CETA is phonetic in recognition.",
+    "64": "No initial disputed.",
+    "65": "The recognizer duplicated syllables.",
+    "66": "Restart from if you say to if he says.",
+    "67": "The UK is repeated in a restart.",
+    "68": "Russian preposition audible. Grammar typo in caption.",
+    "69": "No extra words before forward looking.",
+    "70": "No initial track.",
+    "71": "Starts at we come, no preceding from.",
+    "72": "Reorientation once, no repeated phrase.",
+    "73": "No union before that is what.",
+    "74": "Verb placement changed. Same sense.",
+    "75": "On versus in.",
+    "76": "Cut into the phrase, initial so this not audible in full.",
+    "77": "About is that simplified in writing.",
+    "78": "That and for changed, same request.",
+    "79": "Economy audible.",
+    "80": "Address to commissioner omitted.",
+    "81": "Equivalent contraction.",
+    "82": "No initial yes.",
+    "83": "Really omitted.",
+    "84": "The surname supports the written form.",
+    "85": "Could be states in the Council or states and the Council. Accent and reduced vowel.",
+    "86": "At the European level clearly audible.",
+    "87": "First, then a brief breath.",
+    "88": "Restart with I welcome.",
+    "89": "The boundary before sledovateli is too weak to resolve a possible extra vowel.",
+    "90": "Recording cuts before the Saturday shopping and place names."
+  },
+  "items": [
+    {
+      "name": "validation-en",
+      "id": 283,
+      "kind": "rule",
+      "action": "modal"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4278,
+      "kind": "rule",
+      "action": "name"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5083,
+      "kind": "rule",
+      "action": "name"
+    },
+    {
+      "name": "holdout-en",
+      "id": 365,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2472,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 965,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4304,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1417,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3141,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4981,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2900,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2709,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 275,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-ru",
+      "id": 932,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 1250,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2659,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5978,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5704,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "validation-en",
+      "id": 802,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-ru",
+      "id": 969,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1453,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5402,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1443,
+      "kind": "rule",
+      "action": "opposite"
+    },
+    {
+      "name": "validation-ru",
+      "id": 966,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 1137,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2135,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-ru",
+      "id": 547,
+      "kind": "rule",
+      "action": "name"
+    },
+    {
+      "name": "validation-ru",
+      "id": 1316,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 706,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 1699,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-ru",
+      "id": 833,
+      "kind": "rule",
+      "action": "replaced"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3902,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4158,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 475,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3412,
+      "kind": "rule",
+      "action": "modal"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3788,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1139,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4537,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4820,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5514,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2806,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-ru",
+      "id": 805,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3703,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 957,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 3464,
+      "kind": "rule",
+      "action": "replaced"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1476,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 715,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5673,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5324,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 910,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 492,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4076,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 588,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 653,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4027,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2383,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2459,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1877,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1229,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1086,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 6067,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 1400,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-en",
+      "id": 1545,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4045,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5428,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 1304,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 388,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-ru",
+      "id": 510,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "validation-en",
+      "id": 1115,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1615,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-en",
+      "id": 939,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 831,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 864,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "validation-en",
+      "id": 62,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1905,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4362,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5176,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5150,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 41,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "validation-en",
+      "id": 890,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-en",
+      "id": 643,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 767,
+      "kind": "rule",
+      "action": "clipped"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5604,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2179,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 4937,
+      "kind": "other",
+      "action": "unsure"
+    },
+    {
+      "name": "holdout-en",
+      "id": 1838,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "holdout-en",
+      "id": 2851,
+      "kind": "other",
+      "action": "recognition"
+    },
+    {
+      "name": "validation-en",
+      "id": 49,
+      "kind": "weight",
+      "action": "different"
+    },
+    {
+      "name": "validation-ru",
+      "id": 696,
+      "kind": "rule",
+      "action": "name"
+    },
+    {
+      "name": "holdout-en",
+      "id": 5538,
+      "kind": "rule",
+      "action": "modal"
+    }
+  ]
+}

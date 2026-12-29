@@ -1,2 +1,7 @@
 /target/
 .DS_Store
+/dist/
+/.github-account
+__pycache__/
+*.py[cod]
+/desktop/target/

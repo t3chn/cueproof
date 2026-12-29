@@ -27,7 +27,15 @@ The black bar **A** shows the original timing. The orange bar **B** shows when t
 | **Timing unchecked** | Review the marked lines. Edits or repeated phrases can make the match uncertain. |
 | **No issues found** | No differences requiring review at your chosen tolerance. |
 
-The default tolerance is a quarter of a second. Cueproof compares two files, so it can't hear the audio or spot an error shared by both copies.
+The default tolerance is a quarter of a second. The downloadable HTML compares two files. If both copies have the same mistake, it can pass unnoticed.
+
+## Did the speaker really say that?
+
+The [Desktop preview](desktop/README.md) checks English or Russian subtitles against the recording itself. Choose **Play in order** to hear the flagged clips, or click a time for the whole line. Ask Whisper for a second listen, fix the words or timing, and save a new SRT. Your video stays on your computer.
+
+Try **Review text → Check offline** to compare the words without an account. In the sample, decide whether you heard “radio” or “satellite”. You can also [connect a model of your choice](desktop/CONNECTORS.md) and preview the selected text before sharing it. Already signed in to the Codex CLI with ChatGPT? Open **Text model → ChatGPT via Codex → Find Codex**. [See how it did on the same examples](research/2026-12-29-codex.md).
+
+Desktop is a local development build. The public v0.3.1 download above still compares files only. [Инструкция на русском с примером](desktop/README.ru.md)
 
 ## Your files stay on your computer
 

@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const slots = Array.from(document.querySelectorAll('.drop'));
 let ru = navigator.language.startsWith('ru');
-let files = [null,null], worker, report, busy = false, error = '';
+let files = [null,null], worker, workerURL, report, busy = false, error = '';
 const t = (en,rus) => ru ? rus : en;
 
 function engine() {
@@ -38,7 +38,8 @@ function engine() {
 
 function clearReport() {
   worker?.terminate();
-  worker=null;
+  if(workerURL)URL.revokeObjectURL(workerURL);
+  workerURL=null;worker=null;
   busy=false;
   report=null;
   error='';
@@ -62,9 +63,10 @@ function run() {
   busy=true;
   draw();
   try {
-    const url=URL.createObjectURL(new Blob(['('+engine.toString()+')()'],{type:'text/javascript'}));
-    worker=new Worker(url);
-    URL.revokeObjectURL(url);
+    workerURL=URL.createObjectURL(new Blob(['('+engine.toString()+')()'],{type:'text/javascript'}));
+    // WebKit loads a worker Blob asynchronously. Keep it alive for the
+    // lifetime of the comparison, including later requests for more pages.
+    worker=new Worker(workerURL);
     const active=worker;
     worker.onmessage=({data})=>{
       if (active!==worker) return;

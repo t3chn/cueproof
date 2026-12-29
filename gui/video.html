@@ -1,0 +1,44 @@
+<nav id="modes"><button id="listen"></button><button id="diff"></button></nav>
+<section id="videoMode">
+<div class="panel">
+<div class="meter" aria-hidden="true"></div>
+<label class="drop"><input type="file" id="movie" accept="video/*,audio/*,.mkv,.m4v,.webm,.mov"><b></b><span></span><small></small></label>
+<label class="drop"><input type="file" id="subtitle" accept=".srt"><b></b><span></span><small></small></label>
+<div class="actions">
+<label><span id="spoken"></span><select id="voice"><option value="ru">Русский</option><option value="en">English</option></select></label>
+<label hidden id="trackRow"><span id="trackLabel"></span><select id="tracks"></select></label>
+<button hidden id="hearDemo"></button>
+<button id="options" aria-expanded="false" aria-controls="limits"></button>
+<button id="wipe"></button><button id="scan" disabled></button>
+</div>
+<div id="limits" hidden>
+<button id="modelOptions" hidden></button>
+<label id="channelRow" hidden><span id="channelName"></span><select id="channel"></select></label>
+<label><span id="delay"></span><select id="slack"><option>100</option><option>250</option><option selected>500</option><option>1000</option></select></label>
+<label><span id="rate"></span><select id="speed"><option>15</option><option selected>20</option><option>25</option><option>30</option></select></label>
+</div>
+<p id="status" role="status"></p>
+<progress id="progress" hidden></progress>
+</div>
+<div id="review">
+<aside id="player" hidden>
+<div id="wave" hidden>
+<canvas id="peaks" role="slider" aria-valuemin="0" tabindex="0"></canvas>
+<span id="playhead"></span>
+</div>
+<video id="film" playsinline controls preload="metadata"></video>
+<p id="caption" dir="auto"></p>
+<p id="previewInfo" role="status"></p>
+<div id="summary"></div>
+<p id="advice"></p>
+<div id="tools">
+<button id="verify" hidden></button>
+<button id="askText" hidden></button>
+<button id="audit" hidden></button>
+<button id="save" disabled></button>
+</div>
+<p id="progressNote" role="status"></p>
+</aside>
+<section id="notes" aria-live="polite"></section>
+</div>
+</section>

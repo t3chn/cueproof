@@ -1,0 +1,13 @@
+{
+  "keys": [
+    {
+      "kid": "local-test",
+      "kty": "RSA",
+      "n": "oJeP-G3W718o8etdmY8zCooPKN0AeE1d2rog-DmwiGXXZqmZtFI7hdKGFZNRdgn_gsBuBeqlikENmVWk3ztvphlZSYNTWdsC1pFiqqp4tIw9snuAppirOFqE2G9d4BAsJBRZMdOSR-LTAeoIrMrxsVmTCMsZONC29-i4mojtsKjKgu1Sr5sll9RkV1MaoT3QPQ7TxSjLLr__nDO4DzAwiNuu02Z-lmAZ3r5mriEzSXEK1QJlGYK4DP0WkCFt-nhkTrZ0TQ3JYB0UYrwr1q-kE8vwqFzDMo67PD-V2atKstYdIbyVdQezXz2-TpQ-RT959nI-TYuKS6EKKYP5urueUw",
+      "e": "AQAB",
+      "use": "sig",
+      "alg": "RS256"
+    }
+  ],
+  "identity": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImxvY2FsLXRlc3QifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6ImZpeHR1cmUtdXNlciIsImF1ZCI6ImZpeHR1cmUtY2xpZW50IiwiZW1haWwiOiJ1bml0QGV4YW1wbGUuaW52YWxpZCIsIm5vbmNlIjoibG9jYWwtbm9uY2UiLCJleHAiOjQxMDI0NDQ4MDB9.NuLUZYGgkGjNhm-Pb1-VULVYEz81N-wvqgBBLVViFSsfqQMneW-n3aIswuOrsooLg4Jar41fPYWBYpbM_kKnlMGRdwUK0p0wC5gGCmpNQB0yyoc2Dew2fL9y9Lo_P3YkJ-sfXwu5kPuuZC9Gt1Hr5TxpJp69IflrIBSKiUXWFDnVXwdSEHlxk02LdjyPCX40312oLCcTvd5re_xBnwdlnC_MKr8LUNFju8O5sZp933_F91rEVmniw6pBWKK5UnZeMBT7mfA4HbFsVrf0G-qGoJAaL4JeikV68Qv0i6ZQOyw5_AMl0tlyXW36Umg7C4QwZBOfw-BTPgRCPDMGaS2SsQ"
+}

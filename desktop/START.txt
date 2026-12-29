@@ -1,0 +1,68 @@
+Cueproof Desktop · Local preview
+
+Распакуйте весь архив. Откройте Cueproof в папке приложения.
+Все модели для работы без интернета уже внутри.
+Приложение откроется в браузере. Адрес 127.0.0.1 ведёт на этот компьютер.
+
+1. Нажмите «Открыть пример». Найдите пропуск, задержку и заменённое слово.
+2. Для своей записи выберите видео и субтитры SRT в UTF-8. Укажите язык речи.
+3. Нажмите «Проверить видео». Нажмите время рядом с замечанием, чтобы послушать.
+4. Если сомневаетесь, выберите «Перепроверить». Whisper услышит только фрагмент.
+5. Исправьте нужные строки, скачайте новый SRT и проверьте его. Оригинал сохранится.
+
+Нажмите на подчёркнутое слово, чтобы услышать его в контексте.
+В длинной записи нажмите на звуковую волну, чтобы перейти к ближайшему замечанию.
+В «Сначала важное» нажмите «Фрагмент», чтобы услышать спорное место.
+«Слушать подряд» проигрывает непроверенные места без правок. Для паузы нажмите Esc.
+Стрелки ↑ и ↓ переключают отрывки, Enter повторяет текущий.
+«Показать целиком» открывает всю реплику. В «Все» есть остальные отличия и таймкоды.
+После перепроверки фильтр «Важное по двум моделям» покажет, где обе услышали одинаковые слова.
+Нажмите «Проверить текст». Встроенная модель работает без интернета.
+После проверки короткого списка можно проверить остальные фразы на устройстве.
+«Вне основного списка» покажет дополнительные места для прослушивания.
+Для второй проверки нажмите «Модель текста» на главном экране.
+Уже вошли в Codex CLI через ChatGPT на этом компьютере?
+Выберите «ChatGPT через Codex» → «Найти Codex». Выберите модель и нажмите «Готово».
+Иначе выберите «ChatGPT в браузере» или другой сервис.
+Кнопка «Проверить модель» отправляет сервису два вымышленных примера.
+После проверки на устройстве снова откройте «Проверить текст».
+Выберите «Где Cueproof сомневается», чтобы отправить только спорные фразы.
+«Отправить текст» передаёт выбранные фразы и варианты расшифровки.
+Проверьте адрес и тариф. Запросы могут быть платными. Звук остаётся у вас.
+Модели ошибаются. Проверьте имена, цифры и отрицания на слух.
+Нужен современный браузер с поддержкой звуковой дорожки. Подойдут Chrome и Edge.
+Закрытие вкладки завершает приложение. Сохраните изменения перед закрытием.
+
+
+Extract the whole archive and open Cueproof. Keep the resources folder beside it.
+All models for offline review are included.
+The page at 127.0.0.1 is served by your computer. The files stay on your device.
+
+1. Choose "Try a sample" to hear a missing phrase, a timing issue and a changed word.
+2. Select a video and a UTF-8 SRT. Set the spoken language and audio track.
+3. Check the video. Click a time in the report to hear that passage.
+4. Unsure? Use "Check again" to have Whisper listen to that passage.
+5. Edit the lines that need changes. Save and recheck a new SRT. The original is untouched.
+
+Click an underlined word to listen to it in context.
+Click the waveform to jump to the nearest finding in a long recording.
+In "Key differences", click "Clip" to hear just the disputed part.
+"Play in order" plays unreviewed clips without editing. Press Esc to pause.
+Use the up and down arrows for adjacent clips and Enter to replay.
+Choose "Show full line" for context. Open "All" for the remaining wording and timing.
+After a second check, "Key differences heard twice" shows where the models heard the same words.
+Choose "Review text". The built-in model works offline.
+After reviewing the short list, choose "Check remaining phrases offline".
+Open "Beyond the short list" to hear any extra suggestions.
+Choose Text model on the main screen to get a second opinion.
+Already signed in to the Codex CLI with ChatGPT on this computer?
+Choose ChatGPT via Codex → Find Codex. Pick a model and click Done.
+You can also select ChatGPT in browser or another provider.
+"Test the model" sends two made-up examples to the chosen service.
+After an offline review, reopen "Review text" with your model connected.
+Use "Where Cueproof is unsure" to select just the undecided lines.
+"Send text" shares the selected lines and transcript readings.
+Check the destination and any fees first. Audio stays on your computer.
+Models can make mistakes. Verify names, numbers and negations by ear.
+Use an up-to-date browser with support for your audio codec, such as Chrome or Edge.
+Save your changes before closing the tab. Closing the tab stops the app.
