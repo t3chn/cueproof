@@ -209,3 +209,109 @@ test('a single anchor beside a clipped edge cannot create a warning on its own',
   assert.equal(decide(head,'uncertain').listen,false);
   assert.equal(decide(head,'check').listen,true);
 });
+
+test('the number sign needs two complete readings of the same line and value',()=>{
+  const x=pair('Космонавт № 11 вернулся домой','космонавт номер 11 вернулся домой',
+    'космонавт номер одиннадцать вернулся домой',{sensitive:false,uncertain:true});
+  const y=pair('Call desk #12 right now','call desk number 12 right now',
+    'call desk number twelve right now',{sensitive:false});
+  for(const f of [x,y,{...x,speech:x.speech.replace('номер','№омер')}]){
+    assert.deepEqual(decide(f,'check'),{listen:false,why:'numberSign'});
+  }
+  for(const f of [
+    {...x,speech:x.speech.replace('11','12')},{...x,alternative:x.alternative.replace('одиннадцать','пять')},
+    {...x,alternative:''},{...x,sensitive:true},{...x,codes:['text','shift']},
+    {...x,cue:{...x.cue,text:x.cue.text.replace('№ ','')}},{...y,alternative:'call desk number twelve tomorrow'},
+    {...y,cue:{...y.cue,text:'Call desk #012 right now'}},{...y,alternative:'do not call desk number twelve right now'}
+  ])assert.equal(decide(f,'check').listen,true);
+});
+test('a near spelling requires two local readings further from the caption than each other',()=>{
+  const sub='the original national packages at union level were approved';
+  const raw=sub.replace('packages','pacts');
+  const alt=raw.replace('pacts','packs').replace('original','approved');
+  const f=pair(sub,raw,'',{sensitive:false,substantial:false,spans:[]});
+  const proof=wordProof(f,'uncertain');
+  assert.equal(confirmReading(proof,spoken(alt)),'spelling');
+  const offTime=spoken(alt);offTime[3].start+=1;offTime[3].end+=1;
+  const low=structuredClone(f);low.clocks[3][2]=.34;
+  assert.equal(confirmReading(wordProof(low,'uncertain'),spoken(alt)),null);
+  for(const heard of [offTime,spoken(alt,.2),spoken(sub),spoken(alt+' '+alt),
+    spoken(alt.replace('national','local')),spoken(alt.replace('union','company')),
+    spoken(alt.replace('packs','parts')),spoken(alt.replace('packs','packaged')),
+    spoken(alt.replace('approved national','not national'))]){
+    assert.equal(confirmReading(proof,heard),null);
+  }
+  const title='a regional conciliation committee meets this morning';
+  const c=pair(title,title.replace('conciliation','concolation'),'',{sensitive:false,substantial:false,spans:[]});
+  assert.equal(confirmReading(wordProof(c,'uncertain'),spoken(title.replace('conciliation','consolation'))),'spelling');
+  assert.equal(wordProof(c,'check'),null);
+});
+
+test('an unusual title needs both readings, the same surroundings and an independent mention',()=>{
+  const caption='the Bristol council supports the North Central project this year';
+  const heard='the bristol council supports the north bristol project this year';
+  const written='The Bristol council supports the North Bristol project this year';
+  const f=pair(caption,heard,written,{sensitive:false,substantial:false,spans:[]});
+  assert.deepEqual(decide(f,'uncertain','asr'),{listen:true,why:'name'});
+  const weak=structuredClone(f);weak.clocks[6][2]=.3;
+  for(const line of [
+    weak,{...f,alternative:''},{...f,alternative:written.toLowerCase()},
+    {...f,alternative:written.replace('North Bristol','North Brighton')},
+    {...f,alternative:written.replace('project','building')},
+    {...f,cue:{...f.cue,text:caption.replace('Bristol','London')}},
+    {...f,check:{verdict:'subtitle'}},{...f,codes:['text','fast']}
+  ])assert.equal(decide(line,'uncertain','asr').listen,false);
+});
+test('a clipped ending needs speech between two unique anchors, not just a neighboring speaker',()=>{
+  const f=pair('we must release the update','we must release the updte s w','',{
+    sensitive:false,substantial:false,spans:[],boundary:{last:'updte',following:['they','are','awaiting','your']}});
+  f.cue.end=3900;
+  f.clocks[5]=[3950,3990,.21];f.clocks[6]=[3990,4030,.22];
+  const proof=wordProof(f,'uncertain');
+  assert.equal(proof.boundary,3900);
+  const win=listeningWindow(f,11,proof);
+  assert.ok(Math.abs(win.start-.1)<1e-8&&win.end===6);
+  const sample=spoken('release the update more news they are awaiting your').map(w=>(
+    {...w,start:w.start+1.6,end:w.end+1.6}));
+  assert.equal(confirmReading(proof,sample),'continuation');
+  assert.ok(applyReading({listen:false},'continuation').listen);
+  const edited=(i,word)=>sample.map((w,n)=>i===n?{...w,word}:w);
+  assert.equal(confirmReading(proof,edited(7,'waiting')),'continuation');
+  for(const words of [
+    edited(7,'waiting').slice(0,8),sample.slice(0,5),sample.slice(1),[...sample,...sample],
+    edited(6,'have'),edited(7,'ready'),edited(3,'a'),edited(1,'a'),
+    sample.map(w=>({...w,conf:.09})),sample.map(w=>({...w,start:w.start+.9,end:w.end+.9})),
+    sample.filter((_,i)=>i<3||i>4)
+  ])assert.equal(confirmReading(proof,words),null);
+  assert.equal(wordProof({...f,boundary:undefined},'uncertain'),null);
+  assert.equal(wordProof({...f,sensitive:true},'uncertain'),null);
+});
+
+test('local context spans a short break without moving a word or stealing the next cue',()=>{
+  const words=(text,start,step=.5)=>text.split(' ').map((word,i)=>({
+    word,start:start+i*step,end:start+(i+.8)*step,conf:.9
+  }));
+  const first={text:'we must release the update',index:1,start:0,end:3900};
+  const next={text:'they are awaiting your response',index:2,start:4300,end:6800};
+  const phrase=words('we must release the updte',0);
+  const check=(tail,cue=next,inspect=false)=>{
+    const result=inspectSpeech([first,cue],{duration:12,words:[...phrase,...tail,...words(next.text,4.3)]},500,20);
+    const f=result.findings.find(f=>f.cue===first);
+    if(inspect){
+      assert.equal(f.speech,'we must release the updte');
+      assert.equal(f.to,2400);
+      assert.equal(prioritySpeech(f),false);
+    }
+    const proof=wordProof(f,'uncertain');
+    return proof?.boundary?proof:null;
+  };
+  const trace=words('s w',3.95,.04);
+  const proof=check(trace,next,true);
+  assert.equal(proof.boundary,3900);
+  assert.deepEqual(proof.right,['they','are','awaiting','your']);
+  assert.equal(check(words('s',3.95,.04)),null);
+  assert.equal(check(words('s w',2.5,.04)),null);
+  assert.equal(check(words('s w',4.35,.04)),null);
+  assert.equal(check(trace,{...next,start:3950,text:'s w '+next.text}),null);
+  assert.equal(check(trace,{...next,start:5850}),null);
+});

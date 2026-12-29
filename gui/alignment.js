@@ -221,7 +221,6 @@ function matchRanges(cues,lines,heard,offset){
         }
       }
     }
-    if(r.head===0&&r.tail===keys.length-1)continue;
     for(let j=attached.first-1;j>left && r.first-j<=Math.min(4,r.head+1)&&r.head;j--){
       if(heard[j+1].start-heard[j].end>300||heard[j].start<cues[r.i].start-offset-900)break;
       attached.first=j;
@@ -231,6 +230,18 @@ function matchRanges(cues,lines,heard,offset){
       if(heard[j].start-heard[j-1].end>300||heard[j].end>cues[r.i].end-offset+1100)break;
       if(spans[p+1]?.head&&heard[right].start-heard[j].end<=300)break;
       attached.last=j;
+    }
+    // A final percentage can span a number and one or two more words.
+    // Keep it with this line rather than creating a stray missing cue.
+    const k=attached.last,last=heard[k].key;
+    const adjacent=j=>j<right&&inside(heard[j])&&heard[j].start-heard[j-1].end<=350&&
+      (!cues[r.i+1]||heard[j].end<=cues[r.i+1].start-offset);
+    if((cardinal(last)||last==='per'&&k>attached.first&&cardinal(heard[k-1].key))&&adjacent(k+1)){
+      const next=heard[k+1].key;
+      if(last==='per'){
+        if(next==='cent')attached.last++;
+      }else if(next==='%'||units.get(next)==='%')attached.last++;
+      else if(next==='per'&&adjacent(k+2)&&heard[k+2].key==='cent')attached.last+=2;
     }
   }
   return ranges;
@@ -270,6 +281,7 @@ function flaggedTerms(keys){
   const terms=[];
   const numeric=v=>smallNumbers.has(v)||/\d/.test(v);
   for(const [i,k] of keys.entries()){
+    if(k==='per'&&keys[i+1]==='cent'&&cardinal(keys[i-1])){terms.push('%');continue}
     if(!(/\d/.test(k)||polarity(k)||numberWords.has(k)))continue;
     if(smallNumbers.has(k)&&!numeric(keys[i-1])&&!numeric(keys[i+1]))terms.push(String(smallNumbers.get(k)));
     else if(['percent','процент','процента','процентов'].includes(k))terms.push('%');
@@ -393,6 +405,18 @@ function prefixChange(a,b){
 function sensitiveChange(a,b){
   const x=expandNegative(a),y=expandNegative(b);
   return flaggedTerms(x)!==flaggedTerms(y)||movedPolarity(x,y)||prefixChange(x,y);
+}
+// Formatting can turn "thirty percent" into "30". Compare the unit on
+// each amount in order, even if other words in the sentence are noisy.
+// A dropped symbol in the formatter cannot overrule an intact spoken unit.
+function missingPercent(expected,spoken){
+  if(Math.max(expected.length,spoken.length)>256||
+     !spoken.some((k,i)=>k==='%'||units.get(k)==='%'||k==='per'&&spoken[i+1]==='cent'))return false;
+  const amountsOf=line=>rankTokens(line).keys.flatMap((k,i,keys)=>
+    /^\d+$/.test(k)?[{value:k,percent:keys[i+1]==='%'}]:[]);
+  const raw=amountsOf(spoken),cue=amountsOf(expected);
+  return raw.length===cue.length&&raw.every((r,i)=>r.value===cue[i].value)&&
+    raw.some((r,i)=>r.percent&&!cue[i].percent);
 }
 function criticalConflict(a,b){
   if(movedPolarity(expandNegative(a),expandNegative(b))||prefixChange(a,b))return true;
@@ -1171,6 +1195,22 @@ function completeTail(cues,lines,i,offset,heard,rawMap,alt,altMap){
   return true;
 }
 
+// A word recognizer can put a few short sounds on either side of the
+// subtitle end. Do not move them between lines. An unclaimed sound and
+// the start of the next caption can guide a local second listen only.
+function boundaryContext(heard,range,covered,end,next,keys){
+  if(!next||next.start<end||next.start-end>800||keys.length<3)return null;
+  for(let i=range.last;i>=Math.max(range.first+2,range.last-2);i--){
+    const a=heard[i+1],b=heard[i+2];
+    if(!b||a.start-heard[i].end<800||Math.abs(a.start-end)>500||
+       b.end>next.start||b.start-a.end>250)continue;
+    if((i+1>range.last&&covered[i+1])||(i+2>range.last&&covered[i+2]))continue;
+    if(/^\p{L}{1,2}$/u.test(a.key)&&/^\p{L}{1,2}$/u.test(b.key))
+      return {last:heard[i].key,following:keys.slice(0,4)};
+  }
+  return null;
+}
+
 function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
   const lines=cues.map(c=>tokens(c.text));
   const heard=wordList(words), alt=wordList(formatted);
@@ -1197,7 +1237,8 @@ function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
     const aligned=sameSpan(raw,display);
     const other=display?.exact && !raw?.exact && (!raw||aligned||(
       Math.abs(display.from-(cue.start-offset))<700 && Math.abs(display.to-(cue.end-offset))<700));
-    const preferWriting=aligned&&display&&!raw.exact&&keys.some(k=>/\d/.test(k))&&display.keys.some(k=>/\d/.test(k));
+    const preferWriting=aligned&&!raw.exact&&keys.some(k=>/\d/.test(k))&&display.keys.some(k=>/\d/.test(k))&&
+      !missingPercent(display.keys,raw.keys);
     // Neither output is allowed to silently discard a minus sign or a negation
     // just because the other one happens to match the subtitle.
     const preferred=other||preferWriting?display:raw||display;
@@ -1205,7 +1246,8 @@ function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
     const written=spokenReading(display);
     // Even if neither sentence matches verbatim, a competing value must be
     // visible when one stream agrees with the amount in the subtitle.
-    const conflict=numericConflict||aligned&&(
+    const lostUnit=aligned&&preferred===display&&!raw.exact&&missingPercent(keys,raw.keys);
+    const conflict=numericConflict||lostUnit||aligned&&(
       raw.exact||display.exact ? !(raw.exact&&display.exact)&&criticalConflict(raw.keys,written.keys) :
       Math.max(keys.length,raw.keys.length,display.keys.length)<=256&&
       flaggedTerms(keys)&&flaggedTerms(raw.keys)!==flaggedTerms(display.keys)&&
@@ -1242,6 +1284,10 @@ function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
         if(best.words.length<=256&&tokens(best.speech).join(' ')===best.keys.join(' ')){
           // Keep the original score with its clock for local review. Never send it to a provider.
           finding.clocks=best.words.map(w=>[w.start,w.end,w.conf]);
+          if(best===raw){
+            const context=boundaryContext(heard,rawMap[i],covered,cue.end,cues[i+1],lines[i+1]);
+            if(context)finding.boundary=context;
+          }
         }
         const disagree=display&&raw&&(!aligned||raw.keys.join(' ')!==display.keys.join(' '));
         finding.uncertain=!!(best.weak||disagree);

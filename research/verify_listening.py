@@ -31,10 +31,9 @@ def compare(name, data, expected, votes, evidence):
     rows = data['items']
     assert [r['id'] for r in rows] == [r['id'] for r in expected]
     assert len({r['id'] for r in rows}) == len(rows)
-    reasons = {None, 'evidence', 'fragment', 'abbreviation', 'format', 'whisper', 'spacing', 'heard'}
-    keys = ['all', 'oldOffline', 'oldBoth', 'offline', 'both', 'withAudio']
+    reasons = {None, 'evidence', 'fragment', 'abbreviation', 'numberSign', 'name', 'format', 'whisper', 'spacing', 'heard'}
+    keys = ['all', 'oldOffline', 'oldBoth', 'offline', 'localAudio', 'both', 'withAudio']
     if name == 'film':
-        keys.insert(4, 'localAudio')
         keys.extend(['ui', 'uiWithAudio'])
         local, replay, live = evidence['local'], evidence['replay'], evidence['live']['summary']
         eligible = data['eligible']
@@ -49,7 +48,7 @@ def compare(name, data, expected, votes, evidence):
         lookup = [{key: verdict for g in batch for key, verdict in zip(g['ids'], g['verdicts'], strict=True)}
                   for batch in (evidence['votes'], evidence['live']['votes'])]
     else:
-        assert data['cases'] - data['skipped'] == 218
+        assert data['cases'] - data['skipped'] == 218 and data['joins'] == 1
         assert data['totalMs'] >= sum(r['audio']['ms'] for r in rows if r.get('audio'))
     for row, old in zip(rows, expected, strict=True):
         assert row['tag'] == old['tag'] and row['why'] in reasons
@@ -71,12 +70,13 @@ def compare(name, data, expected, votes, evidence):
                 proposed = row['oldOffline'] or ext.get(row['id']) == 'check'
                 assert row[flag] == (proposed if not why else why == 'evidence')
         else:
-            assert row['both'] == (row['oldBoth'] if not row['why'] else row['why'] == 'evidence')
+            assert row['both'] == (row['oldBoth'] if not row['why'] else row['why'] in ('evidence', 'name'))
             clip = row.get('audio')
             if clip:
-                assert clip['why'] in (None, 'corroborated', 'spelling', 'reading')
+                assert clip['why'] in (None, 'corroborated', 'spelling', 'reading', 'continuation')
                 assert clip['ms'] > 0 and len(clip['digest']) == 64
-            assert row['withAudio'] == (row['both'] if not clip or not clip['why'] else clip['why'] != 'reading')
+            for base, checked in [('offline', 'localAudio'), ('both', 'withAudio')]:
+                assert row[checked] == (row[base] if not clip or not clip['why'] else clip['why'] != 'reading')
     report = {}
     for key in keys:
         selected = [r for r in rows if key == 'all' or r[key]]
@@ -94,14 +94,25 @@ def compare(name, data, expected, votes, evidence):
     return report
 
 
-def check_timings(perf, baseline):
+def check_timings(perf, baseline, paired=False):
     assert perf['digest'] == baseline['digest'] and perf['subtitle'] == baseline['subtitle']
-    assert [b['version'] for b in perf['blocks']] == ['previous', 'current', 'current', 'previous']
+    order = ['previous', 'current', 'current', 'previous']
+    assert [b['version'] for b in perf['blocks']] == order * (12 if paired else 1)
+    if paired:
+        assert all(len(b['timings']) == 1 for b in perf['blocks'])
+        deltas = []
+        for i in range(0, len(perf['blocks']), 2):
+            pair = {b['version']: b['timings'][0]['total'] for b in perf['blocks'][i:i+2]}
+            deltas.append(pair['current'] - pair['previous'])
+        assert statistics.median(deltas) == perf['pairedMedianMs']
+        print('Median change in 24 adjacent pairs', perf['pairedMedianMs'], 'ms')
     for version in ('previous', 'current'):
         blocks = [b for b in perf['blocks'] if b['version'] == version]
         assert len({b['executable'] for b in blocks}) == 1
+        if paired:
+            assert len({b['ui'] for b in blocks}) == 1
         rows = [r for b in blocks for r in b['timings']]
-        assert len(rows) >= 16
+        assert len(rows) == 24
         for row in rows:
             assert row['total'] == row['report'] + row['preview'] + row['local']
         for key in ('report', 'preview', 'local', 'total'):
@@ -137,8 +148,51 @@ def check_edits(edits):
                 assert g['lost'] == g['lostBackup'] == g['deferrals'] == g['clipLosses'] == 0
                 total.update(g)
     assert total['clips'] > 0
-    print('Modified captions', total['edits'], 'previously flagged', total['local'],
+    print('Modified captions', total['edits'], 'local classifier', total['local'],
           'now flagged', total['current'], 'lost', total['lost'])
+
+
+def check_boundaries(secondary, edits):
+    record = json.loads((HERE / '2026-12-29-boundaries.json').read_text(encoding='utf-8'))
+    rows = {r['id']: r for r in secondary['items']}
+    seen, summaries = set(), {}
+    for dataset in record['sets']:
+        ids = dataset['ids']
+        assert len(ids) == len(set(ids)) and not (set(ids) & seen)
+        seen.update(ids)
+        assert all(rows[i]['lang'] == dataset['lang'] for i in ids)
+        assert dataset['durationMs'] > len(ids) * 1400
+        assert len(dataset['pcmSha256']) == len(dataset['srtSha256']) == 64
+        for version in ('previous', 'current'):
+            run = dataset[version]
+            assert run['scanMs'] > 0 and run['quickMs'] > 0
+            assert run['scans'] > 0 and 0 < run['checks'] <= 24
+            for mode in ('offline', 'withAudio'):
+                indices = run[mode]
+                assert indices == sorted(set(indices)) and all(1 <= i <= len(ids) for i in indices)
+                subset = [rows[ids[i - 1]] for i in indices]
+                summaries.setdefault((version, mode), []).extend(subset)
+            lost = set(run['offline']) - set(run['withAudio'])
+            assert not any(rows[ids[i - 1]]['tag'] == 'D' for i in lost)
+    assert len(seen) == 27
+    assert counts([rows[i] for i in seen])['D'] == 5
+    for key, selected in summaries.items():
+        c = counts(selected)
+        print(*key, 'recut', c['D'], 'important', c['falseAlarms'], 'false alarms')
+    assert counts(summaries['current', 'withAudio'])['D'] == 5
+    paired = record['paired']
+    totals = Counter()
+    for part in edits:
+        for group in part['checks'].values():
+            for counts_by_kind in group.values():
+                totals.update(counts_by_kind)
+    assert paired['total'] == totals['edits']
+    assert len(paired['runs']) == 3
+    assert paired['runs'][1]['revision'] == record['source']
+    for run in paired['runs']:
+        assert len(run['source']) == len(run['idsSha256']) == 64
+        assert not run['lost'] and run['flags'] + run['added'] == totals['current']
+    print('Matched changed rows across revisions', *(r['flags'] for r in paired['runs']))
 
 
 def main():
@@ -180,7 +234,13 @@ def main():
         assert int(run['conclusion'].split()[-1]) == results[key]['count']
     compare('secondary', data['outcomes']['secondary'], sample, {r['id']: r['v'] for r in sample}, data)
     check_edits(data['edits'])
+    check_boundaries(data['outcomes']['secondary'], data['edits'])
     check_timings(data['performance'], previous['timing'])
+    paired = data['alternating']
+    check_timings(paired, previous['timing'], paired=True)
+    assert len({b['ui'] for b in paired['blocks']}) == 2
+    assert {(b['version'], b['executable']) for b in paired['blocks']} == {
+        (b['version'], b['executable']) for b in data['performance']['blocks']}
     print('Checked the archived decisions. No provider, media or account access.')
 
 

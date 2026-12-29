@@ -66,27 +66,45 @@ function samplesWithSpeech(){
   assert.equal(measured.length,310);
   return measured;
 }
+function joinWindow(f,local,name,language){
+  if(!f.boundary||!name.match(/^(validation|holdout)-/))return null;
+  const proof=api.wordProof(f,local);
+  if(!proof?.boundary)return null;
+  const seconds=fs.statSync('target/triage/'+name.split('-')[0]+'/'+language+'.pcm').size/32000;
+  return api.listeningWindow(f,seconds,proof);
+}
 function secondary(){
   // Compare only identical windows. Do not infer anything from the
   // absence of a saved clip or a different slice of the same recording.
   const audio=read(base+'audio-cases.jsonl').trim().split('\n').map(JSON.parse);
+  const joins=read(base+'audio-joins.jsonl').trim().split('\n').map(JSON.parse);
+  const additional=new Map(joins.map(r=>[r.id,r]));
+  assert.equal(joins.length,additional.size);
   const saved=new Map(audio.map(r=>[r.id,r]));
   assert.equal(saved.size,audio.length);
   const measured=samplesWithSpeech().map(({f,x,name,key})=>{
     const result=score(f,x,x.v);
-    const r=saved.get(x.id);
     const proof=!result.why&&api.wordProof(f,x.local);
-    const row={...result,lang:x.lang,source:name,key,withAudio:result.both};
+    const r=proof?.boundary?additional.get(x.id):saved.get(x.id);
+    if(proof?.boundary){
+      const range=joinWindow(f,x.local,name,x.lang);
+      assert.deepEqual({start:r?.start,end:r?.end},range);
+      assert.ok(r.words);
+      additional.delete(x.id);
+    }
+    const row={...result,lang:x.lang,source:name,key,localAudio:result.offline,withAudio:result.both};
     if(!proof||!r?.words)return row;
     const seconds=fs.statSync('target/triage/'+name.split('-')[0]+'/'+x.lang+'.pcm').size/32000;
     const range=api.listeningWindow(f,seconds,proof);
     if(!range||Math.abs(range.start-r.start)>.0001||Math.abs(range.end-r.end)>.0001)return row;
     const why=api.confirmReading(proof,r.words);
     const after=api.applyReading({listen:result.both},why);
-    return {...row,withAudio:after.listen,audio:{why,ms:r.ms,digest:sha(JSON.stringify(r.words))}};
+    const offline=api.applyReading(api.prepareListening(f,x.local),why);
+    return {...row,localAudio:offline.listen,withAudio:after.listen,audio:{why,ms:r.ms,digest:sha(JSON.stringify(r.words))}};
   });
-  return {...compare(measured),cases:audio.length,skipped:audio.filter(r=>r.skip).length,
-    totalMs:audio.reduce((t,r)=>t+(r.ms||0),0)};
+  assert.equal(additional.size,0);
+  return {...compare(measured),cases:audio.length,skipped:audio.filter(r=>r.skip).length,joins:joins.length,
+    totalMs:[...audio,...joins].reduce((t,r)=>t+(r.ms||0),0)};
 }
 function primary(votes,replay,local,live){
   const work=batches('doubts');
@@ -150,4 +168,4 @@ if(require.main===module){
     }
   }
 }
-module.exports={inputs,rebuild,samplesWithSpeech};
+module.exports={inputs,rebuild,samplesWithSpeech,joinWindow};

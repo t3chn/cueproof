@@ -1,11 +1,16 @@
 // Independent audio reading of the cached validation and holdout examples, including misses.
 const fs=require('node:fs');
-const {samplesWithSpeech}=require('./listening-score.cjs');
-const out=samplesWithSpeech().map(({f,x,name})=>({f,name,lang:x.lang,id:x.id}));
+const {samplesWithSpeech,joinWindow}=require('./listening-score.cjs');
+const joins=process.argv.includes('--joins');
+const out=samplesWithSpeech().flatMap(({f,x,name})=>{
+ const range=joins?joinWindow(f,x.local,name,x.lang):null;
+ if(joins&&!range)return [];
+ return [{f,name,lang:x.lang,id:x.id,range}];
+});
 const assert=require('node:assert/strict'),{once}=require('node:events'),{spawn}=require('node:child_process');
 const rate=16000;
 let key='',origin='';
-const path='target/focus/bench/audio-cases.jsonl';
+const path='target/focus/bench/'+(joins?'audio-joins':'audio-cases')+'.jsonl';
 fs.mkdirSync('target/focus/bench',{recursive:true});
 const lines=()=>fs.existsSync(path)?fs.readFileSync(path,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse):[];
 async function verify(x){
@@ -13,7 +18,8 @@ async function verify(x){
  const p='target/triage/'+name.split('-')[0]+'/'+lang+'.pcm';
  const duration=fs.statSync(p).size/(rate*2);
  let start=Math.max(0,(f.cue?.start??f.from)/1000-.25),end=Math.min(duration,(f.cue?.end??f.to)/1000+.25);
- if(end-start<4){start=Math.max(0,start-1.6);end=Math.min(duration,end+1.6)}
+ if(x.range)({start,end}=x.range);
+ else if(end-start<4){start=Math.max(0,start-1.6);end=Math.min(duration,end+1.6)}
  if(end-start>18)return {id:x.id,skip:'long'};
  const pcm=Buffer.alloc(2*Math.round((end-start)*rate));
  const fd=fs.openSync(p,'r');

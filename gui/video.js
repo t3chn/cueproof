@@ -913,7 +913,8 @@
     }
     const visible=list.filter(f=>!edits.has(f)&&!dismissed.has(f)).length;
     const amount=visible===left?left:visible+t(' of ',' из ')+left;
-    const heading=filter==='first'?t('Key differences: ','Сначала важное: '):t('Review: ','Проверить: ');
+    const heading=filter==='first'?t('Key differences: ','Сначала важное: '):
+      filter==='deferred'?t('Set aside · ','Отложено · '):t('Review: ','Проверить: ');
     add(out,'h2',left?heading+amount:done?t('Review complete','Всё разобрано'):t('No issues detected','Замечаний не найдено'));
     if(cached.duration-cached.audioEnd>1){
       const end=clock(Math.round(cached.audioEnd*1000));
@@ -1088,10 +1089,11 @@
         if(f.speech&&!cue)add(row,'p',t('Heard: ','Распознано: ')+f.speech);
       }
       if(f.alternative&&!f.check)add(row,'p',t('Another reading: ','Другой вариант: ')+f.alternative,'muted alternate');
-      if(f.sensitive)add(row,'p',t('Check the number, unit, sign or negation.','Проверьте число, единицу измерения, знак или отрицание.'),'warn');
+      const deferred=filter==='deferred';
+      if(f.sensitive&&!deferred)add(row,'p',t('Check the number, unit, sign or negation.','Проверьте число, единицу измерения, знак или отрицание.'),'warn');
       if(f.completion&&!f.check)add(row,'p',t('Listen to the ending. The subtitle may be missing a word.',
         'Послушайте конец фразы. В субтитре могло потеряться слово.'),'warn');
-      else if(f.uncertain&&!f.check)add(row,'p',t('Uncertain recognition. Listen before editing.','Распознавание неуверенное. Сверьте на слух.'),'warn');
+      else if(f.uncertain&&!f.check&&!deferred)add(row,'p',t('Uncertain recognition. Listen before editing.','Распознавание неуверенное. Сверьте на слух.'),'warn');
       if(f.check){
         const verdict={
           subtitle:t('Whisper supports the disputed wording in the subtitle.','В спорном месте Whisper услышал слова из субтитра.'),

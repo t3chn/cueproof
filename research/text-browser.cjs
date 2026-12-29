@@ -85,6 +85,8 @@ async function exercise(p){
   assert.match(await p.innerText('#reviewOthers'),/1294/);
   const rest=await offline(1631-337,'#reviewOthers');
   assert.equal(await p.locator('#reviewOthers').count(),0);
+  await filter(/^Слова /).click();
+  assert.equal(await p.innerText('#quickWhisper'),'Уточнить по звуку · 24');
   assert.equal(await extra.innerText(),'Вне основного списка 45');
   await extra.click();
   assert.equal(await p.locator('#notes .finding').count(),30);

@@ -35,6 +35,32 @@ function strongDifference(f,{a,b,edits,confidence}){
   return false;
 }
 
+// Capitalization alone is unreliable for foreign names. Only flag an
+// alternative within a title if the line itself names the same entity,
+// the two spellings agree closely and both neighbors are in place.
+function recurringName(f){
+  if(!f.alternative||f.sensitive||f.check||f.codes.length!==1||f.codes[0]!=='text'||
+     f.alternative.length>8192||!/\p{Lu}\p{Ll}{2,}\s+\p{Lu}\p{Ll}{3,}/u.test(f.alternative))return false;
+  const facts=reviewFacts(f);
+  if(!facts)return false;
+  const {a,b,edits,confidence}=facts,alt=tokens(f.alternative);
+  const titles=new Set(Array.from(f.alternative.matchAll(/(?<!\p{L})\p{Lu}\p{Ll}{2,}\s+\p{Lu}\p{Ll}{3,}(?!\p{L})/gu),
+    m=>tokens(m[0]).join(' ')));
+  for(const e of edits){
+    if(e.a.length!==1||e.b.length!==1||!e.x||!e.y||e.end>=a.length||e.stop>=b.length)continue;
+    const x=a[e.x],y=b[e.y],left=b[e.y-1],right=b[e.stop];
+    if(Math.min(x.length,y.length)<4||grammar.has(x)||grammar.has(y)||lowImpact(e.a,e.b)||
+       confidence(e.y)<.7||textDistance(x,y)<.4||a[e.x-1]!==left||a[e.end]!==right)continue;
+    for(let i=1;i+1<alt.length;i++){
+      const z=alt[i];
+      if(alt[i-1]!==left||alt[i+1]!==right||!titles.has(left+' '+z)||spellingEdits(y,z)>1||
+         textDistance(x,z)<.4)continue;
+      if(a.some(k=>k!==x&&k.length>=5&&spellingEdits(k,z)<=1&&b.includes(k)))return true;
+    }
+  }
+  return false;
+}
+
 // A written expansion followed by its initials can become a single
 // acronym in speech. Require a repeated expansion in this very line and
 // a matching capitalized reading. A bare change between two codes stays.
@@ -77,6 +103,23 @@ function listeningTokens(keys){
   return out;
 }
 
+// A printed number sign may be read aloud. Require the whole sentence,
+// including the exact quantity and both decodings. The formatter sometimes
+// substitutes the sign for the first letter of the spoken Russian word.
+function numberSignReading(f){
+  if(f.check)return false;
+  const marker=/(^|[^\p{L}\d#№])([№#])\s*(?=[1-9]\d{0,5}(?![\p{L}\d]))/gu;
+  const expand=(s,word)=>s.replace(marker,(_,prefix)=>prefix+word+' ');
+  const normalize=s=>rankTokens(tokens(s)).keys.join(' ');
+  const spoken=normalize(f.alternative);
+  for(const word of ['номер','number']){
+    const title=expand(f.cue.text,word);
+    if(title===f.cue.text||normalize(title)!==spoken)continue;
+    const written=word==='номер'?f.speech.replace(/№омер(?=\s*[1-9]\d*\b)/giu,'номер'):f.speech;
+    if(normalize(written)===spoken)return true;
+  }
+  return false;
+}
 function articleOnly(e){
   return e.a.length+e.b.length===1&&/^(a|an|the)$/.test(e.a[0]||e.b[0]);
 }
@@ -171,10 +214,18 @@ function wordProof(f,local){
   const {a,b,edits}=facts;
   if(Math.min(a.length,b.length)<4||edits.length>4||
      sensitiveChange(a,b)||changedMeasure(a,b,true))return null;
+  // Two isolated syllables after a pause are a reason to sample across
+  // the boundary. They cannot by themselves add or clear a warning.
+  if(local==='uncertain'&&f.boundary&&a.at(-1).length>=4&&textDistance(a.at(-1),f.boundary.last)<.35)
+    return {boundary:f.cue.end,left:a.slice(-3),right:f.boundary.following};
   const word=w=>/^\p{L}{4,}$/u.test(w)&&!grammar.has(w)&&!numberWords.has(w)&&!textCalendar(w);
+  const enoughChange=([a],[b])=>{
+    const difference=textDistance(a,b);
+    return difference>=.18||local==='uncertain'&&Math.round(difference*Math.max(a.length,b.length))>=2;
+  };
   const changes=edits.filter(e=>e.a.length===1&&e.b.length===1&&word(e.a[0])&&word(e.b[0])&&
       e.x>=2&&e.y>=2&&e.end+2<=a.length&&e.stop+2<=b.length&&!lowImpact(e.a,e.b)&&
-      textDistance(e.a[0],e.b[0])>=.18);
+      enoughChange(e.a,e.b)).map(e=>({...e,time:f.clocks[e.y]}));
   // A final name may have no words on the right to anchor it. Only
   // reconsider a strong reading with a matching previous content word.
   const edges=edits.filter(e=>e.end===a.length&&e.stop===b.length&&e.a.length===1&&e.b.length===1&&
@@ -185,6 +236,31 @@ function wordProof(f,local){
   const guard=textSignals(f).guard;
   if(guard&&guard!=='replaced')return null;
   return {a,b,changes,edges,weak};
+}
+function spellingEdits(a,b){
+  return Math.round(textDistance(a,b)*Math.max(a.length,b.length));
+}
+// A nearby spelling may support a warning, never a dismissal. Require
+// one shared location, overlapping clocks and both recognizers closer to
+// each other than to the caption. One outer neighbor may itself be noisy.
+function similarReading(e,b,read){
+  const [start,end,confidence]=e.time;
+  const raw=b[e.y],expected=e.a[0];
+  if(confidence<.8||raw.length<5||raw.length>64||spellingEdits(expected,raw)<2||
+     flaggedTerms(b.slice(e.y-2,e.stop+2)))return false;
+  let word;
+  for(let i=2;i+2<read.length;i++){
+    if(read[i-1].key!==b[e.y-1]||read[i+1].key!==b[e.y+1]||
+       (read[i-2].key!==b[e.y-2]&&read[i+2].key!==b[e.y+2]))continue;
+    if(word)return false;
+    if(flaggedTerms(read.slice(i-2,i+3).map(w=>w.key)))return false;
+    word=read[i];
+  }
+  if(!word||word.conf<.6||!(Math.min(end,word.end)>Math.max(start,word.start)))return false;
+  const other=word.key;
+  return /^\p{L}{5,64}$/u.test(other)&&other.slice(0,3)===raw.slice(0,3)&&
+    !numberWords.has(other)&&!polarity(other)&&!lowImpact(e.a,[other])&&
+    spellingEdits(raw,other)===1&&spellingEdits(expected,other)>=2;
 }
 function wordDecision(proof,words){
   if(!proof||!Array.isArray(words)||!words.length)return null;
@@ -206,6 +282,7 @@ function wordDecision(proof,words){
     return hits===1;
   });
   if(at)return 'corroborated';
+  if(changes.some(e=>similarReading(e,b,read)))return 'spelling';
   for(const {e,time:[start,end]} of proof.edges){
     const last=read.at(-1);
     if(last.conf<.9||read.at(-2)?.key!==b[e.y-1]||read.at(-2).conf<.7)continue;
@@ -218,15 +295,43 @@ function wordDecision(proof,words){
   }
   return null;
 }
+// Check the end of this cue and the next spoken line. Neither the
+// neighboring speaker nor a guess made on a very short clip can serve
+// as evidence of extra speech without both unique three-word anchors.
+function extraSpeech({left,right,boundary},words){
+  if(words.length>128||words.some(w=>![w.conf,w.start,w.end].every(Number.isFinite)||
+     w.conf<0||w.conf>1||w.end<=w.start))return false;
+  const read=wordList(words);
+  const index=matches=>{
+    const positions=read.flatMap((_,i)=>matches(i)?[i]:[]);
+    return positions.length===1?positions[0]:-1;
+  };
+  const i=index(n=>left.every((k,j)=>read[n+j]?.key===k));
+  const j=index(n=>{
+    if(read[n].key!==right[0]||read[n+1]?.key!==right[1])return false;
+    const third=read[n+2]?.key;
+    if(third===right[2])return true;
+    // Allow one letter in a longer word only with a fourth exact anchor.
+    return !!third&&right[3]&&read[n+3]?.key===right[3]&&Math.min(third.length,right[2].length)>=6&&
+      !flaggedTerms([third,right[2]])&&spellingEdits(third,right[2])===1;
+  });
+  if(i<0||j-i<5||j-i>7||read[i+2].conf<.7||read[j].conf<.5)return false;
+  const between=read.slice(i+3,j);
+  return between.every(w=>/^\p{L}{2,}$/u.test(w.key)&&w.conf>=.25&&
+    w.start>=boundary-1300&&w.end<=boundary+500)&&between.some(w=>w.conf>=.5)&&
+    between[0].start<boundary&&read[j].start>=boundary-100&&
+    read.slice(i+3,j+1).every((w,k)=>w.start>=read[i+2+k].end);
+}
 function confirmReading(proof,words){
   if(!proof||!Array.isArray(words))return null;
+  if(proof.boundary)return extraSpeech(proof,words)?'continuation':null;
   if(proof.changes)return wordDecision(proof,words);
   if(proof.gap)return heardGap(proof,words)?'heard':null;
   return supportsAmount(proof,words.map(w=>w.word).join(' '))?'whisper':null;
 }
 function applyReading(decision,why){
   if(!why||decision.why)return decision;
-  if(why==='corroborated'||why==='spelling')return {listen:true,why};
+  if(why==='corroborated'||why==='spelling'||why==='continuation')return {listen:true,why};
   return decision.listen?{listen:false,why}:decision;
 }
 function prepareListening(f,local,external){
@@ -237,7 +342,10 @@ function prepareListening(f,local,external){
     const proof=gapProof(f);
     return proof?{listen:true,proof}:base;
   }
+  if(ordinary&&!f.sensitive&&f.alternative&&f.codes.length===1&&f.codes[0]==='text'&&
+     /[№#]/.test(f.cue?.text)&&reviewFacts(f)&&numberSignReading(f))return {listen:false,why:'numberSign'};
   if(!f.sensitive&&local!=='uncertain'&&(local==='check'||external!=='check'||!f.alternative))return base;
+  if(local==='uncertain'&&!prioritySpeech(f)&&recurringName(f))return {listen:true,why:'name'};
   if(!ordinary&&!prioritySpeech(f))return base;
   // A lone letter in a single CTC frame is insufficient evidence for
   // a new word. Preserve quantities, negatives and multi-frame sounds.
@@ -277,6 +385,8 @@ function listeningWindow(f,duration,proof=gapProof(f)){
     if(!(start<end&&end-start<=18&&f.cue.start>=0&&f.cue.end<=duration*1000))return null;
     return {start:Math.max(0,start),end:Math.min(duration,end)};
   }
+  if(proof?.boundary&&Number.isFinite(duration)&&proof.boundary>0&&proof.boundary<duration*1000)
+    return {start:Math.max(0,proof.boundary/1000-3.8),end:Math.min(duration,proof.boundary/1000+2.1)};
   if(proof?.gap&&Number.isFinite(duration)&&proof.start>=0&&proof.end<=duration*1000){
     return {start:Math.max(0,proof.start/1000-2.1),end:Math.min(duration,proof.end/1000+2.1)};
   }
@@ -299,10 +409,16 @@ function listeningReason(why){
       'Отложено. В той же фразе есть расшифровка сокращения.'),
     spacing:t('Set aside. The same characters are grouped differently.',
       'Отложено. Те же буквы и цифры записаны с другими пробелами.'),
+    numberSign:t('Set aside. Both readings spell out the number sign and agree on the full line.',
+      'Отложено. Знак номера произнесён словом. В обоих вариантах вся фраза совпала.'),
     format:t('Set aside. A second reading from the same recognizer matches the number in context.',
       'Отложено. Во втором варианте того же распознавателя число совпало вместе с соседними словами.'),
-    spelling:t('Listen to the last word. Both readings differ from the subtitle and sound similar to each other.',
-      'Послушайте последнее слово. Обе расшифровки отличаются от субтитра и похожи между собой.'),
+    name:t('Check the name. A name that occurs elsewhere in this line may have replaced a word.',
+      'Проверьте название. Возможно, здесь звучит имя или название, которое уже есть в этой строке.'),
+    continuation:t('Listen between the lines. Whisper heard more words before the next subtitle.',
+      'Послушайте стык реплик. Перед следующим субтитром Whisper услышал ещё несколько слов.'),
+    spelling:t('Check the word. The two readings are similar to each other but differ from the subtitle.',
+      'Проверьте слово. Обе расшифровки похожи друг на друга и отличаются от субтитра.'),
     corroborated:t('Listen again. Both recognizers heard the same replacement in context.',
       'Стоит послушать. Оба распознавателя услышали одну и ту же замену слова в контексте.'),
     reading:t('Set aside. The first reading was uncertain. Whisper heard the full subtitle.',

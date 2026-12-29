@@ -932,8 +932,10 @@ function createTextReview(repaint,local=null,onChange=()=>{},audioSource=()=>nul
     const codexOnly=replies.every(r=>r.provider==='codex');
     const direct=reviewed.filter(flagged).length-added;
     const spent=lastRun?.external||audio?t(' Last run took ',' Последняя проверка заняла ')+seconds(lastRun.ms)+'.':'';
-    const heard=audio?.checked?t(' Whisper checked '+audio.checked+' of '+audio.total+' clips. Set aside · '+audio.supported+'.',
-      ' Whisper проверил '+audio.checked+' из '+audio.total+' отрывков. Отложено — '+audio.supported+'.'):
+    const held=audio?.supported?t(' Set aside this time · '+audio.supported+'.',
+      ' За этот проход отложено · '+audio.supported+'.'):'';
+    const heard=audio?.checked?t(' Whisper checked '+audio.checked+' of '+audio.total+' clips.',
+      ' Whisper проверил '+audio.checked+' из '+audio.total+' отрывков.')+held:
       audio&&!audio.failed?t(' Replies arrived before the first audio check finished.',' Ответы пришли раньше, чем закончилась первая проверка звука.'):'';
     const raised=audio?.raised?t(' Added to the list · ',' Добавлено к прослушиванию — ')+audio.raised+'.':'';
     const error=audio?.failed?t(' Local audio check interrupted.',' Локальная проверка аудио прервалась.'):'';

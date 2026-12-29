@@ -671,3 +671,49 @@ test('repeated ASR words reuse spelling only, even across the token cache limit'
   const oneByOne=input.flatMap(w=>Array.from(wordList([w])));
   assert.deepEqual(Array.from(actual),oneByOne);
 });
+
+test('a matching formatted number cannot hide a spoken percentage',()=>{
+  for(const [caption,spoken,written] of [
+    ['the rate grew thirty last year','the rate grew thirty percent last year','the rate grew 30 last year'],
+    ['the rate grew 25 last year','the rate grew twenty five per cent last year','the rate grew 25 last year'],
+    ['у нас доля 80 за год','у вас доля восемьдесят процентов за год','у нас доля 80 за год'],
+    ['from 10% to 10 today','from ten percent to ten percent today','from 10% to 10 today'],
+    ['we spent 20 then 20% today','we spent twenty percent then twenty today','we spent 20 then 20% today']
+  ]){
+    const f=compareLine(caption,spoken,written);
+    assert.ok(f?.sensitive&&prioritySpeech(f),caption);
+    assert.equal(f.speech,spoken);
+  }
+});
+test('a formatter dropping the symbol cannot invalidate a correctly captioned percentage',()=>{
+  for(const [caption,spoken,written] of [
+    ['we owe 30% today','we owe thirty percent today','we owe 30 today'],
+    ['we owe 30% today','we owe thirty per cent today','we owe 30 today'],
+    ['доля 25% сегодня','доля двадцать пять процентов сегодня','доля 25 сегодня'],
+    ['we have 25 today','we have twenty five today','we have 25 today']
+  ]){
+    const f=compareLine(caption,spoken,written);
+    assert.ok(!f||!f.sensitive&&!prioritySpeech(f),caption);
+  }
+});
+
+test('a percentage at the end belongs to the amount unless another line claims it',()=>{
+  for(const [prefix,number,spoken] of [
+    ['our contribution is','25','twenty five percent'],
+    ['доля выросла до','40','сорока процентов'],
+    ['it grew by','30','thirty per cent']
+  ]){
+    const title=prefix+' '+number,raw=prefix+' '+spoken;
+    const heard=words(raw,1,3/raw.split(' ').length);
+    const formatted=words(title,1,3/title.split(' ').length);
+    const full=check([cue(title+'%',1,4)],heard,formatted);
+    assert.ok(!full.findings.some(f=>f.sensitive||prioritySpeech(f)),title);
+    const missing=check([cue(title,1,4)],heard,formatted);
+    assert.equal(found(missing,'missing').length,0,title);
+    assert.ok(found(missing,'text')[0]?.sensitive,title);
+  }
+  const r=check([cue('the cost rose twenty',1,2.2),cue('percent last year',2.2,3.1,2)],
+    words('the cost rose twenty percent last year',1));
+  assert.equal(r.matched,2);
+  assert.equal(r.findings.length,0);
+});

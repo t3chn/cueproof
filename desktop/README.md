@@ -6,7 +6,7 @@ The speaker says **satellite**. The subtitle says **radio**. Click the time, hea
 
 ![The sample report shows a line that appears early, a missing phrase and a changed word](example.png)
 
-**Hear the important parts in one click.** On a five-hour test video, **Play in order** took 19 min 37 s at normal speed, including pauses. The short list caught all three numbers we changed at the beginning, middle and end. You can try another SRT without waiting for speech recognition again. [See the tests and their limits](../research/2026-12-28-connectors.md).
+**Hear the important parts in one click.** On a five-hour test video, **Play in order** took less than 20 minutes at normal speed, including pauses. The short list caught all three numbers we changed at the beginning, middle and end. You can try another SRT without waiting for speech recognition again. [See the tests and their limits](../research/2026-12-28-connectors.md).
 
 ## Try the local preview
 
@@ -26,7 +26,7 @@ Extract the entire archive. Open **Cueproof**. A tab opens in your browser. The 
 
 Suppose the speaker says “five milligrams”. A caption reading “5 mg” can stay in **All**. A caption reading “5 kg” deserves a listen. The short list also highlights negatives, missing phrases and word changes that could affect the meaning. If the line cuts off mid-sentence, use **Edit** to add the missing ending to the same subtitle. **Show full line** restores unchanged text. Editing always opens the whole line.
 
-The test combined 1,842 English speech recordings with a generated picture in a 10.68 GB file. The short list went from 510 to 337 findings on the original captions, including 31 newly highlighted passages. The estimate above the list covers about 17 minutes of audio. One continuous pass through all 392 clips took 19 min 37 s with transitions. Allow extra time for reading and corrections. Names, small edits and recognition errors can still slip through. For verbatim work, check **Words** too. For sync, open **Timing**. If the selected audio ends before the picture, check the remaining captions manually or try a longer audio track.
+The test combined 1,842 English speech recordings with a generated picture in a 10.68 GB file. The short list went from 510 to 337 findings on the original captions, including 31 newly highlighted passages. The estimate above the list covers about 17 minutes of audio. One finding can have several clips. We played all 392 clips with transitions in [19 min 39 s](../research/2026-12-28-precision.md) and [19 min 37 s](../research/2026-12-28-connectors.md) in two tests. Allow extra time for reading and corrections. Names, small edits and recognition errors can still slip through. For verbatim work, check **Words** too. For sync, open **Timing**. If the selected audio ends before the picture, check the remaining captions manually or try a longer audio track.
 
 A consistent offset across the recording can be corrected in one step. Check the beginning and end before saving. If an offset would move captions outside the recording, the app leaves them in place.
 
@@ -44,7 +44,7 @@ Open **Listen again → Play in order** to hear the suggested passages. **Clip**
 
 Open **Set aside** to see what could explain a warning. For example, a number missing from the first transcript may match the subtitle on a second listen. Each line has a reason and a playback button. **All** keeps the original findings. Your SRT stays untouched.
 
-After the short list, you can **Check remaining phrases offline** and open **Beyond the short list** to hear any extra suggestions.
+For names and exact wording, open **Key differences** after the built-in check and choose **Check remaining phrases offline**. Switch to **Words** and click **Check short clips** if it appears. For a cut-off line, Whisper can listen across the break into the next subtitle. Open **Beyond the short list** to hear any extra suggestions.
 
 A text model can miss a change or misread a name. It has no sound. Choose **Check again with Whisper** for a longer pass over all suitable clips in the current list.
 
@@ -66,7 +66,7 @@ A text model can miss a change or misread a name. It has no sound. Choose **Chec
 
 For multiple requests with eligible clips, **Check clips on this device while Codex replies** lets Whisper listen to up to 24 short clips from the offline report. No extra text or audio leaves your device. The report opens as soon as the replies arrive. Unfinished checks stay on the listening list.
 
-Codex only sees the selected lines. The report shows how many suggestions came from your computer and how many the second opinion added. [See the five-hour comparison and limitations](../research/2026-12-29-listening.md).
+Codex only sees the lines you send. **Where Cueproof is unsure** can add new suggestions. To ask about an existing warning, choose **Ask a model** beside that line. The report shows how many suggestions came from your computer and how many the second opinion added. [See the five-hour comparison and limitations](../research/2026-12-29-listening.md).
 
 **Lower risk** appears when both text checks see little risk and the line passes timing, reading speed and other safeguards. All findings remain available.
 

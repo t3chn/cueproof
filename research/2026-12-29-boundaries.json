@@ -1,0 +1,162 @@
+{
+  "source": "e62d530b197859ca83293cf07795ebaf13cbed6a",
+  "sets": [
+    {
+      "lang": "ru",
+      "ids": [
+        "holdout-ru/1",
+        "holdout-ru/16",
+        "holdout-ru/18",
+        "holdout-ru/22",
+        "follow/24",
+        "follow/28"
+      ],
+      "durationMs": 65380,
+      "pcmSha256": "dbbd5c7417363f6e1392e312c08a4263e1caff13acff9f778e770526f184a003",
+      "srtSha256": "43c63a0de325550b23e10187563d58c311e6ae04f00d8c5267d5e1ff4d208fad",
+      "previous": {
+        "scanMs": 3230,
+        "quickMs": 17981,
+        "scans": 5,
+        "checks": 1,
+        "offline": [
+          4
+        ],
+        "withAudio": [
+          1,
+          4
+        ]
+      },
+      "current": {
+        "scanMs": 2399,
+        "quickMs": 1719,
+        "scans": 5,
+        "checks": 1,
+        "offline": [],
+        "withAudio": [
+          1
+        ]
+      }
+    },
+    {
+      "lang": "en",
+      "ids": [
+        "holdout-en/34",
+        "holdout-en/39",
+        "follow/9",
+        "follow/29",
+        "follow/38",
+        "follow/43",
+        "follow/45",
+        "follow/46",
+        "follow/50",
+        "follow/53",
+        "follow/55",
+        "follow/57",
+        "follow/61",
+        "follow/65",
+        "follow/67",
+        "follow/69",
+        "follow/72",
+        "follow/77",
+        "follow/83",
+        "follow/84",
+        "follow/88"
+      ],
+      "durationMs": 273007,
+      "pcmSha256": "9e26b3e15756e3b765068626c41806e23b711cacb8b72fff12f459be9a7377e0",
+      "srtSha256": "3560752e828c175ab8cc31e6b77c3b366c93df223086baa183014eee3ab7c9fa",
+      "previous": {
+        "scanMs": 6022,
+        "quickMs": 6759,
+        "scans": 16,
+        "checks": 7,
+        "offline": [
+          3,
+          4,
+          5,
+          8,
+          9,
+          12,
+          15,
+          19,
+          20,
+          21
+        ],
+        "withAudio": [
+          3,
+          5,
+          8,
+          9,
+          12,
+          15,
+          19,
+          21
+        ]
+      },
+      "current": {
+        "scanMs": 6483,
+        "quickMs": 6877,
+        "scans": 16,
+        "checks": 8,
+        "offline": [
+          3,
+          4,
+          5,
+          8,
+          9,
+          10,
+          12,
+          13,
+          15,
+          19,
+          20,
+          21
+        ],
+        "withAudio": [
+          1,
+          3,
+          5,
+          6,
+          8,
+          9,
+          10,
+          12,
+          13,
+          15,
+          19,
+          21
+        ]
+      }
+    }
+  ],
+  "paired": {
+    "total": 52863,
+    "runs": [
+      {
+        "revision": "529b3efb9a9f5b2258b01a2db671b2ddf4b75a2a",
+        "source": "149e9b8cde6efc08d94d1dbdbfcac02ba4f37afef58efb4ebdb5392a2f2103de",
+        "flags": 45488,
+        "idsSha256": "973d7ade29f48a17231989a3f5bfa615b4289a4f3b76d8280cc1b7c17083fc74",
+        "lost": [],
+        "added": 568
+      },
+      {
+        "revision": "e62d530b197859ca83293cf07795ebaf13cbed6a",
+        "source": "f560ef2cf6615eadc73dbaa338fdf69868e0f7fd327114e9e1ba5f24882de186",
+        "flags": 46054,
+        "idsSha256": "a76326b53b394268bb26ee8716326eb70644fcecc072ce80397b71dbeeb885fb",
+        "lost": [],
+        "added": 2
+      },
+      {
+        "revision": null,
+        "source": "c0c7e487cb4a3d59276350ce89dc0b3940ca41deb81e42bf988634da8ed59fcb",
+        "flags": 46056,
+        "idsSha256": "397c4c8b43faf5999afa821314dfd3f422c3813c2b5e5a94e74a5a8cccc3df05",
+        "lost": [],
+        "added": 0
+      }
+    ]
+  }
+}

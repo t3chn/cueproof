@@ -114,6 +114,8 @@ session(async p=>{
     await p.click('#modelJump');
     assert.ok(await p.locator('#sequencePlay').isVisible());
     await later.click();
+    assert.match(await p.innerText('#notes h2'),/^Отложено · 6/);
+    assert.doesNotMatch(await p.innerText('#notes'),/Сверьте на слух|Проверьте число, единицу/);
     const why=await p.locator('.listeningReason').allInnerTexts();
     const headings=await p.locator('#notes .finding .reviewHead b').allInnerTexts();
     const confirmed=headings.flatMap((name,i)=>why[i].includes('Whisper')?[+name.match(/#(\d+)/)[1]]:[]);
