@@ -48,4 +48,3 @@ def assemble(hours):
 
 if __name__=='__main__':
     assemble(int(sys.argv[1]))
-

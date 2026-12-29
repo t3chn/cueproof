@@ -16,7 +16,8 @@
       const note=$('notes').querySelectorAll('.finding')[index]?.querySelector('.textNote');
       if(note){note.tabIndex=-1;note.focus({preventScroll:true});note.scrollIntoView({block:'nearest'})}
     }
-  },offlineTextReview,showConnection):null;
+  },offlineTextReview,showConnection,()=>cached&&!cached.fallback&&media?
+    {file:media,track:track(),duration:cached.duration}:null):null;
   function showConnection(){
     if(!textReview)return;
     $('modelOptions').textContent=textReview.connectionName();
@@ -318,6 +319,7 @@
       ...(textReview?[
         ['suggested',t('Listen again','Послушать ещё раз'),textReview.flagged],
         ['extraText',t('Beyond the short list','Вне основного списка'),f=>textReview.flagged(f)&&!prioritySpeech(f)],
+        ['deferred',t('Set aside','Отложено'),textReview.deferred],
         ['answers',t('Model replies','Ответы модели'),textReview.has],
         ['lowText',t('Lower risk','Меньше риска'),textReview.lowerRisk]
       ]:[]),
@@ -333,6 +335,16 @@
     const match=categories().find(([id])=>id===filter)[2];
     return analysis.findings.filter(f=>match(f)&&!f.check&&!edits.has(f)&&
       !dismissed.has(f)&&verifyWindow(f,cached.duration));
+  }
+  async function quickWhisper(clips){
+    if(active||!analysis||cached?.fallback)return;
+    const start=performance.now(),job=begin('verify');
+    try{
+      await textReview.quick(clips,job.signal,(n,total)=>{
+        if(active===job)showProgress(n,total,start,'verify');
+      });
+    }catch(err){if(active===job)problem=err.message}
+    finally{if(active===job){stop();paint()}}
   }
   async function verify(items){
     if(!native||!analysis||active||cached?.fallback)return;
@@ -513,7 +525,7 @@
     window.scrollBy({top:y,behavior:'instant'});
     playFrom(item.finding,item.clip,run);
   }
-  const modelList=()=>filter==='extraText'||filter==='suggested';
+  const modelList=()=>filter==='extraText'||filter==='suggested'||filter==='deferred';
   const clipsFor=f=>modelList()?textReview.clips(f,cached.duration):focusClips(f,cached.duration);
   function toggleSequence(list){
     if(active||editing)return;
@@ -860,10 +872,32 @@
       const reviewed=all.filter(textReview.has);
       if(reviewed.length){
         const count=reviewed.filter(textReview.flagged).length;
-        const info=add(summary,'p',t('Text review · '+reviewed.length+' checked, '+count+' worth listening to.',
-          'Проверено фраз · '+reviewed.length+' / К прослушиванию · '+count),'muted');
+        const info=add(summary,'div','','muted');
         info.id='modelResult';
         info.setAttribute('role','status');
+        add(info,'span',t('Text reviewed · ','Проверено фраз · ')+reviewed.length);
+        const label=t('Listen again · ','Послушать ещё раз · ')+count;
+        if(count&&filter!=='suggested'){
+          const jump=button(info,label,()=>{
+            filter='suggested';offset=0;bookmark=null;paint();
+            const target=$('sequencePlay')||$('notes').querySelector('h2');
+            if(target){
+              if(target.tagName==='H2')target.tabIndex=-1;
+              target.focus({preventScroll:true});
+              target.scrollIntoView({block:'nearest'});
+            }
+          });
+          jump.id='modelJump';jump.setAttribute('aria-controls','notes');
+        }else add(info,'strong',label);
+        if(!cached.fallback&&!active&&!['deferred','lowText'].includes(filter)){
+          const clips=textReview.quickPlan(list.filter(f=>!edits.has(f)&&!dismissed.has(f)),cached.duration);
+          if(clips.length){
+            const shortcut=button(info,t('Check short clips','Уточнить по звуку')+' · '+clips.length,()=>quickWhisper(clips));
+            shortcut.id='quickWhisper';
+            shortcut.title=t('Whisper checks these clips on your device. Nothing is sent.',
+              'Whisper ещё раз прослушает эти отрывки на устройстве. Ничего не отправляется.');
+          }
+        }
         const detail=textReview.results(reviewed);
         if(detail)add(summary,'p',detail,'reviewBreakdown');
         shortList=initialFilter(all)==='first';
@@ -941,9 +975,14 @@
       if(filter==='extraText')add(out,'p',t(
         'The text review flagged these additional phrases. Listen before editing.',
         'При проверке текста модель отметила ещё эти фразы. Сверьте их на слух перед правкой.'),'muted');
-      else if(filter==='suggested')add(out,'p',t(
-        'Text advice alone can miss differences. Check the other findings before exporting.',
-        'Модель сравнивает только текст и может ошибиться. Перед сохранением загляните в остальные разделы.'),'muted');
+      else if(filter==='suggested')add(out,'p',all.some(textReview.deferred)?t(
+        'Listen before making edits. See Set aside for possible recognition noise and All for the full report.',
+        'Сначала послушайте спорные места. Возможные ошибки распознавания — в «Отложено». Полный отчёт — в «Все».'):t(
+        'Listen before making edits. Open All for the full report.',
+        'Послушайте спорные места перед правкой. Полный отчёт — в «Все».'),'muted');
+      else if(filter==='deferred')add(out,'p',t(
+        'These differences may come from recognition or spelling. Check the explanation and listen. Nothing is accepted automatically.',
+        'Здесь возможны ошибки распознавания или разница в написании. У каждой фразы есть объяснение. Ничего не исправлено автоматически.'),'muted');
       else add(out,'p',t('Check amounts, negations, omissions and changes in meaning first. Open All for other wording and timing.',
         'Здесь числа, отрицания, пропуски и возможные изменения смысла. Остальные отличия и таймкоды — в разделе «Все».'),'muted');
     }

@@ -4,16 +4,27 @@
 function textEdits(a,b){
   const n=a.length,m=b.length;
   if(n*m>16384||Math.max(n,m)>256)return null;
-  const lcs=Array.from({length:n+1},()=>new Uint16Array(m+1));
-  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
-    lcs[i][j]=a[i]===b[j]?lcs[i+1][j+1]+1:Math.max(lcs[i+1][j],lcs[i][j+1]);
+  // The forward walk always consumes an exact prefix. Skip its matrix
+  // cells and keep one flat allocation for the remaining suffixes.
+  let first=0;
+  while(first<n&&first<m&&a[first]===b[first])first++;
+  if(first===m&&first===n)return [];
+  const width=m-first+1,lcs=new Uint16Array((n-first+1)*width);
+  for(let i=n-1;i>=first;i--){
+    const row=(i-first)*width;
+    for(let j=m-1;j>=first;j--){
+      const p=row+j-first;
+      lcs[p]=a[i]===b[j]?lcs[p+width+1]+1:Math.max(lcs[p+width],lcs[p+1]);
+    }
+  }
   const pieces=[];
-  let i=0,j=0;
+  let i=first,j=first;
   while(i<n||j<m){
     if(i<n&&a[i]===b[j]){i++;j++;continue}
     const x=i,y=j;
     while((i<n||j<m)&&a[i]!==b[j]){
-      if(j===m||(i<n&&lcs[i+1][j]>=lcs[i][j+1]))i++;else j++;
+      const p=(i-first)*width+j-first;
+      if(j===m||(i<n&&lcs[p+width]>=lcs[p+1]))i++;else j++;
     }
     pieces.push({a:a.slice(x,i),b:b.slice(y,j),x,y,end:i,stop:j});
   }

@@ -1,0 +1,4 @@
+# The offline audit checks the exact bytes of earlier decision logs.
+research/*.json text eol=lf
+# These shell scripts also run on Unix when staged from another host.
+*.sh text eol=lf

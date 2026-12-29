@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const source=['alignment','verification'].map(x=>fs.readFileSync('gui/'+x+'.js','utf8')).join('\n');
-const {readCues,tokens,inspectSpeech,trackTiming,verifyRanges,applyChecks,compareCheck,prioritySpeech,keyAgreement,playbackWindow,focusClips,initialFilter}=vm.runInNewContext(
- source+'\n;({readCues,tokens,inspectSpeech,trackTiming,verifyRanges,applyChecks,compareCheck,prioritySpeech,keyAgreement,playbackWindow,focusClips,initialFilter})');
+const {readCues,tokens,wordList,inspectSpeech,trackTiming,verifyRanges,applyChecks,compareCheck,prioritySpeech,keyAgreement,playbackWindow,focusClips,initialFilter}=vm.runInNewContext(
+ source+'\n;({readCues,tokens,wordList,inspectSpeech,trackTiming,verifyRanges,applyChecks,compareCheck,prioritySpeech,keyAgreement,playbackWindow,focusClips,initialFilter})');
 const words=(text,start,step=.3)=>text.split(' ').map((word,i)=>({word,start:start+i*step,end:start+(i+1)*step-.04,conf:.96}));
 const cue=(text,start,end,index=1)=>({index,text,start:Math.round(start*1000),end:Math.round(end*1000)});
 function check(cues,heard,formatted=[],duration=36000){
@@ -659,4 +659,15 @@ test('compact wording stays accessible and does not excuse a second change',()=>
     ['the plane goes down','the plane goes up'],
     ['we can sit down','they must sit here']
   ])assert.ok(prioritySpeech(compareLine(a,b)),a+' vs '+b);
+});
+
+test('repeated ASR words reuse spelling only, even across the token cache limit',()=>{
+  const samples=["DON’T",'Ещё','42-й','!!!','one/two','<b>Go</b>','...','€12','e\u0301','е\u0308','__proto__'];
+  const input=Array.from({length:5600},(_,i)=>({
+    word:i%7===0||i<30||i>5510?samples[i%samples.length]:'word'+i,
+    start:i/10,end:i/10+.085,conf:(i%101)/100
+  }));
+  const actual=wordList(input);
+  const oneByOne=input.flatMap(w=>Array.from(wordList([w])));
+  assert.deepEqual(Array.from(actual),oneByOne);
 });

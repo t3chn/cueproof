@@ -83,7 +83,7 @@ def verify(name, checksum):
     assert (resources/'licenses/rust.txt').stat().st_size > 1000
     assert sha256(resources/'licenses/samples.md') == sha256(Path('desktop/examples/README.md'))
     assert sha256(resources/'licenses/text-models.md') == sha256(Path('desktop/TEXT-MODELS.md'))
-    for module in ('connectors.js', 'text-review.js', 'text-weights.js', 'pickers.js', 'studio.js', 'studio.css'):
+    for module in ('connectors.js', 'text-review.js', 'listening.js', 'text-weights.js', 'pickers.js', 'studio.js', 'studio.css'):
         assert (Path('gui')/module).read_bytes() in (resources/'index.html').read_bytes()
     start = (resources if mac else app) / 'START.txt'
     assert sha256(start) == sha256(Path('desktop/START.txt'))

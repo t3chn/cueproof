@@ -17,7 +17,10 @@ Cueproof Desktop · Local preview
 Стрелки ↑ и ↓ переключают отрывки, Enter повторяет текущий.
 «Показать целиком» открывает всю реплику. В «Все» есть остальные отличия и таймкоды.
 После перепроверки фильтр «Важное по двум моделям» покажет, где обе услышали одинаковые слова.
-Нажмите «Проверить текст». Встроенная модель работает без интернета.
+Нажмите «Проверить текст» → «Встроенная · без интернета» → «Проверить на устройстве».
+Если видите «Уточнить по звуку», нажмите её. Whisper проверит до 24 отрывков без интернета.
+В «Послушать ещё раз» попадут спорные места. В «Отложено» есть причины и звук.
+В разделе «Все» сохранятся исходные замечания.
 После проверки короткого списка можно проверить остальные фразы на устройстве.
 «Вне основного списка» покажет дополнительные места для прослушивания.
 Для второй проверки нажмите «Модель текста» на главном экране.
@@ -25,8 +28,10 @@ Cueproof Desktop · Local preview
 Выберите «ChatGPT через Codex» → «Найти Codex». Выберите модель и нажмите «Готово».
 Иначе выберите «ChatGPT в браузере» или другой сервис.
 Кнопка «Проверить модель» отправляет сервису два вымышленных примера.
-После проверки на устройстве снова откройте «Проверить текст».
-Выберите «Где Cueproof сомневается», чтобы отправить только спорные фразы.
+После проверки на устройстве снова откройте «Проверить текст» в том же списке.
+Выберите Codex и модель. Нажмите «К выбору фраз», если видите эту кнопку.
+«Где Cueproof сомневается» выделит строки без уверенного ответа. Проверьте галочки.
+Пока отвечает Codex, Whisper может проверить числа и пропуски на устройстве. Галочку можно снять.
 «Отправить текст» передаёт выбранные фразы и варианты расшифровки.
 Проверьте адрес и тариф. Запросы могут быть платными. Звук остаётся у вас.
 Модели ошибаются. Проверьте имена, цифры и отрицания на слух.
@@ -51,7 +56,10 @@ In "Key differences", click "Clip" to hear just the disputed part.
 Use the up and down arrows for adjacent clips and Enter to replay.
 Choose "Show full line" for context. Open "All" for the remaining wording and timing.
 After a second check, "Key differences heard twice" shows where the models heard the same words.
-Choose "Review text". The built-in model works offline.
+Choose "Review text" → "Built in · offline" → "Check offline".
+If you see "Check short clips", click it to have Whisper check up to 24 clips offline.
+Use "Listen again" to hear suggested passages. "Set aside" shows reasons and plays clips.
+"All" keeps the original report.
 After reviewing the short list, choose "Check remaining phrases offline".
 Open "Beyond the short list" to hear any extra suggestions.
 Choose Text model on the main screen to get a second opinion.
@@ -59,8 +67,10 @@ Already signed in to the Codex CLI with ChatGPT on this computer?
 Choose ChatGPT via Codex → Find Codex. Pick a model and click Done.
 You can also select ChatGPT in browser or another provider.
 "Test the model" sends two made-up examples to the chosen service.
-After an offline review, reopen "Review text" with your model connected.
-Use "Where Cueproof is unsure" to select just the undecided lines.
+After the offline review, reopen "Review text" in the same list.
+Choose Codex and a model. Click "Choose lines" if prompted.
+"Where Cueproof is unsure" selects undecided lines. Check the selection.
+Whisper can check numbers and gaps locally while Codex replies. Uncheck the box to skip this.
 "Send text" shares the selected lines and transcript readings.
 Check the destination and any fees first. Audio stays on your computer.
 Models can make mistakes. Verify names, numbers and negations by ear.

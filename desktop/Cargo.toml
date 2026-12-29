@@ -26,4 +26,3 @@ whisper-rs = { version = "0.16.0", features = ["metal"] }
 
 [profile.release]
 strip = true
-

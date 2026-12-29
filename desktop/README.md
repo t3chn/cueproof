@@ -1,5 +1,7 @@
 # Check subtitles against the sound
 
+This guide covers **Cueproof Desktop 0.4.0-dev**. Extract the entire archive if you already have a preview. The preview is available [from source](BUILD.md). The [public 0.3.1 download](https://github.com/t3chn/cueproof/releases/tag/v0.3.1) compares two files. Checking a recording requires Desktop.
+
 The speaker says **satellite**. The subtitle says **radio**. Click the time, hear the line, then choose what to change.
 
 ![The sample report shows a line that appears early, a missing phrase and a changed word](example.png)
@@ -36,9 +38,15 @@ Choose **Review text → Check offline**. The built-in English and Russian model
 
 ![Cueproof suggests listening for radio versus satellite and a phrase missing from the captions](text.png)
 
-**Listen again** plays the suggested passages in order. On a long report, you can **Check remaining phrases offline** after the short list. Open **Beyond the short list** to hear any extra suggestions. **Clip** plays the disputed words in context. The time button plays from the start of the line.
+If **Check short clips** appears, click it to have Whisper listen to a few uncertain passages offline. The button shows how many clips it will check, up to 24 at a time. Stop at any point and resume with the remaining clips.
 
-A text model can miss a change or misread a name. It has no sound. Choose **Check again with Whisper** to check the recording.
+Open **Listen again → Play in order** to hear the suggested passages. **Clip** plays the disputed words in context. The time button plays from the start of the line.
+
+Open **Set aside** to see what could explain a warning. For example, a number missing from the first transcript may match the subtitle on a second listen. Each line has a reason and a playback button. **All** keeps the original findings. Your SRT stays untouched.
+
+After the short list, you can **Check remaining phrases offline** and open **Beyond the short list** to hear any extra suggestions.
+
+A text model can miss a change or misread a name. It has no sound. Choose **Check again with Whisper** for a longer pass over all suitable clips in the current list.
 
 ### Bring your own model
 
@@ -50,9 +58,15 @@ A text model can miss a change or misread a name. It has no sound. Choose **Chec
 4. **Test the model** sends two made-up examples. See whether it catches a missing “not” and recognizes equivalent text. The test can use credits.
 5. Back in the report, choose **Review text**. Check the selected lines, destination and request count before clicking **Send text**. The report keeps both opinions when the model and Cueproof disagree. Only your edits affect the new SRT.
 
-**For a long recording**, run **Review text → Check offline** first. Reopen **Review text**, choose Codex and click **Where Cueproof is unsure**. This button appears when the built-in model has undecided lines. Review the selection before sending.
+### Send only the undecided lines to Codex
 
-On the [five-hour sample](../research/2026-12-29-codex.md), checking 47 lines with Codex took 1 min 19 s across six requests. Checking all 337 priority lines took 7 min 24 s. Both times exclude speech recognition. [Compare the listening time, flags and misses](../research/2026-12-29-codex.html) offline.
+1. In a long report, open **Key differences → Review text**. Choose **Built in · offline** under **Connection**, then **Check offline**.
+2. Reopen **Review text** in the same list. Choose **ChatGPT via Codex → Find Codex**, pick a model and click **Choose lines**. If a model is ready, go straight to the list.
+3. Click **Where Cueproof is unsure**. This appears when the offline pass has undecided lines. Review the checkboxes and request count, then click **Send text**.
+
+For multiple requests with eligible clips, **Check clips on this device while Codex replies** lets Whisper listen to up to 24 short clips from the offline report. No extra text or audio leaves your device. The report opens as soon as the replies arrive. Unfinished checks stay on the listening list.
+
+Codex only sees the selected lines. The report shows how many suggestions came from your computer and how many the second opinion added. [See the five-hour comparison and limitations](../research/2026-12-29-listening.md).
 
 **Lower risk** appears when both text checks see little risk and the line passes timing, reading speed and other safeguards. All findings remain available.
 

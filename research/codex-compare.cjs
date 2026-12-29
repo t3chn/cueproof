@@ -40,11 +40,24 @@ function verify(row,b){
   assert.ok(verdicts.every(v=>choices.includes(v)));
   assert.ok(Number.isSafeInteger(ms)&&ms>0);
 }
-async function run(exe,label,limit){
+async function run(exe,label,limit,consent){
+  assert.equal(consent,'--public-examples-via-chatgpt','Explicit consent is required for a live run');
   assert.ok(exe&&['smoke','sample','film','doubts'].includes(label));
   assert.ok(Number.isSafeInteger(limit)&&limit>0);
   const work=batches(label);
-  const file='target/session-29/bench/'+label+'.jsonl';
+  const pinned=require('./2026-12-29-codex.json').runs;
+  if(label==='smoke'){
+    const first=batches('sample')[0];
+    verify(pinned.sample.results[0],first);
+    assert.deepEqual(work,[{...first,subset:first.subset.slice(0,2)}]);
+  }else{
+    const baseline=pinned[label].results;
+    assert.equal(work.length,baseline.length);
+    work.forEach((group,i)=>verify(baseline[i],group));
+  }
+  const dir='target/focus/bench';
+  fs.mkdirSync(dir,{recursive:true});
+  const file=dir+'/codex-'+label+'.jsonl';
   const done=fs.existsSync(file)?fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(row=>JSON.parse(row)):[];
   done.forEach((row,i)=>verify(row,work[i]));
   const last=Math.min(work.length,limit);
@@ -95,7 +108,7 @@ async function run(exe,label,limit){
     if(app.exitCode===null)app.kill('SIGTERM');
   }
 }
-if(require.main===module)run(process.argv[2],process.argv[3],Number(process.argv[4])).catch(err=>{
+if(require.main===module)run(process.argv[2],process.argv[3],Number(process.argv[4]),process.argv[5]).catch(err=>{
   console.error('Stopped',err.name,err.code??'',err.stack?.match(/codex-compare.cjs:(\d+)/)?.[1]??'');
   process.exitCode=1;
 });

@@ -223,4 +223,3 @@ async function run(p){
   try{await session(run)}
   finally{mock.close();mock.closeAllConnections()}
 })().catch(error=>{console.error(issue||error);process.exitCode=1});
-

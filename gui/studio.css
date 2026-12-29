@@ -141,9 +141,9 @@ footer>span:last-child{font:12px/1.5 var(--mono);white-space:nowrap}
 #summary .totals{gap:10px}
 #summary small,.muted{font:400 14px/1.5 var(--sans);color:var(--muted)}
 #summary .filters{gap:6px}
-.filters button,.bulk button,#reviewOthers,.pager button{
+.filters button,.bulk button,#reviewOthers,#quickWhisper,.pager button{
   padding:7px 10px;font-size:14px;border:1px solid var(--line);background:var(--surface)}
-.filters button:hover:not(:disabled):not([aria-pressed=true]),#reviewOthers:hover,.pager button:hover:not(:disabled){background:#eae7df}
+.filters button:hover:not(:disabled):not([aria-pressed=true]),#reviewOthers:hover,#quickWhisper:hover,.pager button:hover:not(:disabled){background:#eae7df}
 .bulk,#draft,.textNote,.finding .conclusion{border-radius:10px}
 #verify,#askText,#audit,#save{font-size:14px;line-height:1.3;font-weight:620;padding:11px 13px}
 #verify,#askText,#audit{border:1px solid #c2bfb4;background:var(--surface)}
@@ -291,3 +291,14 @@ footer>span:last-child{font:12px/1.5 var(--mono);white-space:nowrap}
 .reviewBreakdown{padding:10px 12px;border-radius:9px;background:#edeae1}
 .modelDialog #modelDoubts{color:#743117;background:#ffebdc;text-align:left;border-radius:8px;padding:8px 11px}
 .modelDialog #modelDoubts:hover{background:#ffddc5;text-decoration:none}
+.modelSound{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:12px 14px;background:#f1eee6;border-radius:10px;cursor:pointer;line-height:1.35}
+.modelSound input{width:18px;height:18px;flex:none;accent-color:var(--ink);margin:2px 0 0}
+.modelSound b{display:block;font-size:14px}
+.modelSound small{display:block;color:var(--muted);font:450 13px/1.4 var(--sans);margin-top:3px}
+.textNote .listeningReason{display:block;line-height:1.45}
+#modelResult{display:flex;align-items:center;flex-wrap:wrap;column-gap:12px;row-gap:4px;margin-top:6px}
+#modelResult strong{font-weight:650;color:var(--ink)}
+#modelJump{font:650 14px/1.4 var(--sans);padding:5px 8px;border:0;border-radius:6px;color:#743117;background:#ffebdc}
+#modelJump::after{content:" →"}
+#modelJump:hover{background:#ffddc5}
+@media(forced-colors:active){#modelJump{border:1px solid ButtonText}}

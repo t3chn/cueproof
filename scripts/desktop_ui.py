@@ -37,7 +37,7 @@ notice=('The AC-3, E-AC-3 and DTS decoders use @mediabunny/ac3 and @mediabunny/d
         'resources for complete sources, notices and rebuild instructions.\n\n')
 notice+='\n\n'.join(text(p) for p in ['desktop/examples/README.md','desktop/TEXT-MODELS.md','LICENSE',deps/'LICENSE'])
 page=page.replace('</main>','<details class="credits"><summary>Licenses</summary><pre style="white-space:pre-wrap">'+html.escape(notice)+'</pre></details></main>')
-for name in ['alignment','verification','native','text-weights','text-review','connectors','pickers','studio','video']:
+for name in ['alignment','verification','native','text-weights','text-review','listening','connectors','pickers','studio','video']:
     script=text('gui/'+name+'.js')
     assert '</script' not in script.lower()
     page=page.replace('</html>','<script>'+script+'</script>\n</html>')
@@ -50,4 +50,3 @@ for name,content in [
     ('review.js',text('gui/alignment.js')+'\n'+text('gui/review.js'))
 ]:
     (dest/name).write_text(content,encoding='utf8',newline='\n')
-

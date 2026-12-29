@@ -1,6 +1,8 @@
 {
   "dependencies": {
-    "mediabunny": "1.66.8",
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
     "vosk-browser": "0.0.8"
   }
 }

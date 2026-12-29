@@ -77,7 +77,7 @@ async function exercise(p){
   assert.equal(await extra.count(),0);
   assert.ok(await p.locator('#reviewOthers').isVisible());
   assert.equal(await answers.innerText(),'Ответы модели 337');
-  assert.equal(await listen.innerText(),'Послушать ещё раз 290');
+  assert.equal(await listen.innerText(),'Послушать ещё раз 294');
   await listen.click();
   assert.ok(await p.locator('#sequencePlay').isVisible());
   await p.locator('#notes').evaluate(el=>el.scrollIntoView());
@@ -94,7 +94,7 @@ async function exercise(p){
   await p.locator('#notes').evaluate(el=>el.scrollIntoView());
   await shots('extra');
   assert.equal(await answers.innerText(),'Ответы модели 1631');
-  assert.equal(await listen.innerText(),'Послушать ещё раз 335');
+  assert.equal(await listen.innerText(),'Послушать ещё раз 339');
   assert.equal(await key.innerText(),'Сначала важное 337');
   assert.equal(await p.locator('#save').isDisabled(),true);
   assert.equal(requests,0);

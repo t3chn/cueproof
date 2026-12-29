@@ -1,14 +1,17 @@
 # Cueproof
 
-**Did your subtitles survive the export?** Find missing lines and timing changes before you publish.
+**Catch a missing line, a late subtitle or a word the speaker never said.**
 
-### [Download Cueproof.html](https://github.com/t3chn/cueproof/releases/latest/download/Cueproof.html)
+- **Have two subtitle files?** [Get the single HTML file](https://github.com/t3chn/cueproof/releases/download/v0.3.1/Cueproof.html). Check an export on Mac, Windows or Linux.
+- **Have a video and subtitles?** [Cueproof Desktop](desktop/README.md) checks the sound in English or Russian. The preview is available [from source](desktop/BUILD.md). [Инструкция на русском](desktop/README.ru.md).
 
-One file for **Mac, Windows and Linux**. Double-click it to open in your browser. No installation, account or internet connection needed after download.
+## Check an export in your browser
+
+Double-click **Cueproof.html**. It opens in your browser and works offline. No account or installation required.
 
 ![Cueproof showing that the second subtitle appears 450 milliseconds late](docs/cueproof.png)
 
-## Check your first export
+### Check your first export
 
 1. Drop your earlier SRT or WhisperX transcript into **Original**.
 2. Drop the new SRT into **Export**.
@@ -33,13 +36,15 @@ The default tolerance is a quarter of a second. The downloadable HTML compares t
 
 The [Desktop preview](desktop/README.md) checks English or Russian subtitles against the recording itself. Choose **Play in order** to hear the flagged clips, or click a time for the whole line. Ask Whisper for a second listen, fix the words or timing, and save a new SRT. Your video stays on your computer.
 
-Try **Review text → Check offline** to compare the words without an account. In the sample, decide whether you heard “radio” or “satellite”. You can also [connect a model of your choice](desktop/CONNECTORS.md) and preview the selected text before sharing it. Already signed in to the Codex CLI with ChatGPT? Open **Text model → ChatGPT via Codex → Find Codex**. [See how it did on the same examples](research/2026-12-29-codex.md).
+![Listen to the changed word in the Desktop sample](desktop/example.png)
 
-Desktop is a local development build. The public v0.3.1 download above still compares files only. [Инструкция на русском с примером](desktop/README.ru.md)
+In the sample, decide whether you heard “radio” or “satellite”. **Review text → Check offline** works without an account. When **Check short clips** appears, Whisper can double-check those passages on your device. **Listen again** gives you clips to play. **Set aside** explains which warnings may come from the recognizer. You can still hear every line.
 
-## Your files stay on your computer
+For a second opinion, [connect your own model](desktop/CONNECTORS.md) and preview the exact text first. If you already use Codex with ChatGPT, try **Where Cueproof is unsure** after an offline review. [See what changed in the five-hour test](research/2026-12-29-listening.md).
 
-Cueproof reads the files you choose and leaves them untouched. The page includes the comparison engine and runs it locally in a background worker. You can cancel a check or switch between English and Russian.
+## Privacy and file limits
+
+The standalone page reads the files you choose and leaves them untouched. The page includes the comparison engine and runs it locally in a background worker. You can cancel a check or switch between English and Russian.
 
 Use a current desktop browser with JavaScript and WebAssembly enabled. The page accepts up to 256 MiB per pair. Large transcripts and many differences can exhaust browser memory sooner. Use trusted UTF-8 files. [File requirements and limits](docs/guide.md#what-you-need).
 

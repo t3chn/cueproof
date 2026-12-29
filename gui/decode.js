@@ -219,4 +219,3 @@ self.onmessage=async ({data})=>{
     postMessage({error:stale?'interrupted':known.includes(err?.message)?err.message:'decode'});
   }
 };
-

@@ -159,3 +159,36 @@ test('lower risk requires two weak signals and an otherwise ordinary text findin
       {codes:['text','shift']},{codes:['fast','text']}])assert.equal(test(verdict,'match',extra),false);
   }
 });
+
+test('the shortest edit script preserves positions and ties even with repeated prefixes',()=>{
+  const lists=[[]];
+  for(let length=1;length<=4;length++){
+    for(let mask=0;mask<(1<<length);mask++)
+      lists.push(Array.from({length},(_,i)=>mask&(1<<i)?'yes':'no'));
+  }
+  // Enumerate both choices on short strings independently of the matrix.
+  function reference(a,b,i=0,j=0){
+    if(i===a.length)return 'I'.repeat(b.length-j);
+    if(j===b.length)return 'D'.repeat(a.length-i);
+    if(a[i]===b[j])return 'M'+reference(a,b,i+1,j+1);
+    const left=reference(a,b,i+1,j),right=reference(a,b,i,j+1);
+    return left.length<=right.length?'D'+left:'I'+right;
+  }
+  for(const a of lists)for(const b of lists){
+    const path=reference(a,b);
+    let i=0,j=0;
+    const expected=[];
+    for(const op of path){
+      if(op==='M'){i++;j++;continue}
+      let e=expected.at(-1);
+      if(!e||e.end!==i||e.stop!==j){
+        e={x:i,y:j,a:[],b:[],end:i,stop:j};
+        expected.push(e);
+      }
+      if(op==='I'){e.b.push(b[j++]);e.stop=j}
+      else {e.a.push(a[i++]);e.end=i}
+    }
+    assert.deepEqual(api.textEdits(a,b),expected);
+  }
+  assert.equal(api.textEdits(Array(129).fill('yes'),Array(129).fill('yes')),null);
+});

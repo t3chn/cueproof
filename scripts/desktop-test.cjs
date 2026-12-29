@@ -81,4 +81,3 @@ if(require.main===module)session(async (p,app)=>{
   await p.screenshot({path:'target/desktop/last.png'});
 }).catch(e=>{console.error(e);process.exitCode=1});
 module.exports={session,check};
-

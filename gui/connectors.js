@@ -131,12 +131,71 @@ function lowTextRisk(f,review,local){
     f.codes.length===1&&f.codes[0]==='text';
 }
 
-function createTextReview(repaint,local=null,onChange=()=>{}){
+function createTextReview(repaint,local=null,onChange=()=>{},audioSource=()=>null){
   const cfg={id:local?'builtin':'',base:'',auth:'none',wire:'chat',structured:false,model:'',key:'',catalog:[],account:''};
   let notes=new WeakMap(),dialog=null,close=null,config,lastRun;
   function seconds(ms){
     const value=(ms/1000).toFixed(1);
     return ru?value.replace('.',',')+' с':value+' s';
+  }
+  function decide(f,note){
+    const local=note.offline?note.verdict:note.local?.verdict;
+    const decision=prepareListening(f,local,note.offline?null:note.verdict);
+    note.decision=applyReading(decision,note.confirmed);
+  }
+  // Start with quick number and silence checks. Only consider additional
+  // word substitutions outside the priority list, with a fixed work limit.
+  function quickPlan(items,duration){
+    const clips=[];
+    for(const words of [false,true])for(const f of items){
+      const note=notes.get(f);
+      if(!note||f.check||note.sampled||note.decision.why)continue;
+      const verdict=note.offline?note.verdict:note.local?.verdict;
+      if(!verdict)continue;
+      let proof=note.decision.proof;
+      if(words){
+        if(proof||prioritySpeech(f))continue;
+        if(!Object.hasOwn(note,'wordProof'))note.wordProof=wordProof(f,verdict);
+        proof=note.wordProof;
+      }
+      if(!proof)continue;
+      const range=listeningWindow(f,duration,proof);
+      if(range)clips.push({f,proof,range});
+      if(clips.length===24)return clips;
+    }
+    return clips;
+  }
+  function soundState(clips){
+    return {checked:0,supported:0,raised:0,total:clips.length};
+  }
+  async function hear(clips,signal,state,progress){
+    const media=audioSource();
+    if(!media||!clips.length||signal.aborted)return;
+    await desk.decode({action:'verify',file:media.file,track:media.track,
+      language:notes.get(clips[0].f).language,ranges:clips.map(c=>c.range)},signal,(i,n,{check})=>{
+      if(signal.aborted)return;
+      const {f,proof}=clips[i-1],note=notes.get(f);
+      if(!note||note.sampled)return;
+      const before=note.decision.listen;
+      note.sampled=true;
+      note.confirmed=confirmReading(proof,check.words);
+      decide(f,note);
+      if(!before&&note.decision.listen)++state.raised;
+      if(before&&!note.decision.listen)++state.supported;
+      ++state.checked;
+      progress(i,n);
+    });
+  }
+  async function quick(clips,signal,progress){
+    const sound=soundState(clips),started=performance.now();
+    await hear(clips,signal,sound,(i,n)=>{
+      lastRun={external:false,sound,ms:performance.now()-started};
+      progress(i,n);
+    });
+  }
+  function deferred(f){
+    const decision=notes.get(f)?.decision;
+    return !decision?.listen&&!!decision?.why;
   }
   function lowerRisk(f){
     const note=notes.get(f);
@@ -146,6 +205,8 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
     const note=notes.get(f);
     if(!note)return;
     const el=add(row,'div','','textNote');
+    const why=note.decision.why;
+    if(why)add(el,'b',listeningReason(why),'listeningReason');
     const other=note.offline?null:note.local;
     const weak=other&&genericReview(note);
     const conflict=other&&(other.verdict==='check'&&['asr','match'].includes(note.verdict)||
@@ -154,7 +215,8 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
       el.classList.add('disagreement');
       add(el,'b',t('The models disagree. Listen to this passage.','Модели не согласны. Сверьте на слух.'));
     }
-    add(el,conflict?'p':'b',textVerdict(note.verdict));
+    if(why&&note.offline)return;
+    add(el,conflict||why?'p':'b',why?t('Model reply · ','Ответ модели · ')+textVerdict(note.verdict):textVerdict(note.verdict));
     if(!weak)add(el,'p',note.reason);
     add(el,'small',note.source+(weak?t(' · No explanation given',' · Без объяснения'):''));
     if(lowerRisk(f))add(el,'p',t('Both reviews suggest a low risk of a text error.',
@@ -297,6 +359,25 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
     const caption=add(summary,'b','');
     caption.setAttribute('aria-live','polite');
     const switches=add(summary,'div','','modelSwitches');
+    // Local audio checks are independent of the text selected for sharing.
+    // They apply only to previously screened, unresolved findings in this list.
+    const media=audioSource();
+    const extra=media?quickPlan(items,media.duration):[];
+    const parallel=add(selection,'label','','modelSound');
+    const listen=add(parallel,'input','');
+    listen.type='checkbox';listen.id='modelSound';listen.checked=true;
+    const about=add(parallel,'span','');
+    add(about,'b',t('Check clips on this device while Codex replies',
+      'Перепроверить отрывки на устройстве, пока отвечает Codex'));
+    const localHint=add(about,'small','');
+    const pendingClips=()=>extra.filter(({f})=>!notes.get(f)?.sampled&&!notes.get(f)?.decision.why);
+    function soundOption(visible){
+      const n=visible?pendingClips().length:0;
+      parallel.hidden=!n;
+      if(n)localHint.textContent=t(
+        'Whisper can check up to '+n+' short clips. No extra text or sound is sent.',
+        'Whisper перепроверит короткие отрывки, до '+n+'. Звук и дополнительные фразы останутся на устройстве.');
+    }
     const preview=add(selection,'div','','modelPreview');
     const pages=add(selection,'div','','modelPager');
     const usage=add(footer,'div','','modelUsage');
@@ -397,6 +478,7 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
         (builtIn()?t('Check offline','Проверить на устройстве'):t('Send text','Отправить текст'))+(total?' · '+total:'');
       usage.hidden=!items.length||!cfg.id||builtIn()||configuring;
       const count=groups.length;
+      soundOption(cli()&&displayed!==items&&count>1&&!configuring);
       usage.textContent=(cli()?'Codex · ChatGPT':validAddress()?base():'')+
         (count?t(' · Model requests: ',' · Запросов к модели: ')+count:'');
       usage.dir='ltr';
@@ -739,6 +821,15 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
       finally{if(job.valid())finish()}
     }
 
+    async function listenWhileWaiting(job,state,clips){
+      // Do not wait for this optional local pass on either success or failure.
+      // The same abort signal terminates the worker when the dialog closes.
+      try{
+        await hear(clips,job.signal,state,()=>{dirty=true});
+      }catch{
+        if(job.valid()&&!job.signal.aborted)state.failed=true;
+      }
+    }
     async function sendSelection(){
       if(!current()||working||send.disabled||!groups.length)return;
       const data=connection(),modelId=cfg.model.trim();
@@ -749,6 +840,12 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
       // Hold an immutable selection for the whole operation. Completed groups
       // are removed from the next selection, including on a partial failure.
       const plan=groups;
+      const clips=!parallel.hidden&&listen.checked?pendingClips():[];
+      const sound=clips.length?soundState(clips):null;
+      if(sound){
+        const timer=setTimeout(()=>{if(job.valid())listenWhileWaiting(job,sound,clips)},450);
+        job.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
+      }
       const total=chosen.size;
       let completed=0,yieldAt=performance.now()+10;
       try{
@@ -767,11 +864,15 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
             // An external verdict must not erase a high-stakes local
             // disagreement. This never sends a second request.
             const fallback=!builtIn()&&local?localTextNote(f,language):null;
-            notes.set(f,{...reviews[j],source,offline:builtIn(),language,local:fallback});
+            const previous=notes.get(f);
+            const note={...reviews[j],source,offline:builtIn(),language,local:fallback,provider:cfg.id,
+              confirmed:previous?.confirmed,sampled:previous?.sampled};
+            decide(f,note);
+            notes.set(f,note);
             chosen.delete(f);
           }
           completed+=group.length;
-          lastRun={ms:performance.now()-started,external:!builtIn()};
+          lastRun={ms:performance.now()-started,external:!builtIn(),sound};
           dirty=true;
           if(builtIn()&&performance.now()>yieldAt){
             await new Promise(resolve=>setTimeout(resolve,0));
@@ -781,7 +882,7 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
         if(job.valid())close();
       }catch(e){
         if(!job.valid())return;
-        finish();
+        stop();
         page();selected();
         await failed(e,completed?t('Kept ','Сохранено ответов · ')+completed+t(' of ',' из ')+total+'. ':'');
       }
@@ -799,14 +900,19 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
     if(note)delete note.clips;
     if(note?.offline)Object.assign(note,localTextNote(f,note.language));
     else if(note?.local)note.local=localTextNote(f,note.language);
+    if(note){
+      delete note.wordProof;
+      delete note.confirmed;
+      delete note.sampled;
+      decide(f,note);
+    }
   }
   function flagged(f){
-    const note=notes.get(f);
-    return note?.verdict==='check'||note?.local?.verdict==='check';
+    return !!notes.get(f)?.decision.listen;
   }
   function clips(f,duration){
     const note=notes.get(f);
-    if(!note||!flagged(f))return focusClips(f,duration);
+    if(!note||!flagged(f)&&!deferred(f))return focusClips(f,duration);
     // Notes are tied to one analysis and invalidated after a second listen.
     return note.clips??=textReviewClips(f,duration);
   }
@@ -819,15 +925,22 @@ function createTextReview(repaint,local=null,onChange=()=>{}){
   }
   function results(reviewed){
     const replies=reviewed.map(f=>notes.get(f)).filter(n=>n.local);
-    if(!replies.length)return '';
-    const check=replies.filter(r=>r.verdict==='check').length;
-    // Include local-only flags when a provider reviewed a subset.
-    const extra=reviewed.filter(flagged).length-check;
-    const added=extra?t(' Cueproof added '+extra+' more.',' Cueproof добавил ещё '+extra+'.'):'';
-    const spent=lastRun?.external?t(' Last run took ',' Последняя проверка заняла ')+seconds(lastRun.ms)+'.':'';
-    return t('Connected models flagged '+check+' of '+replies.length+'.',
-      'Внешняя проверка отметила '+check+' из '+replies.length+'.')+added+spent;
+    const audio=lastRun?.sound;
+    if(!replies.length&&!audio)return '';
+    const added=replies.filter(r=>r.decision.listen&&!r.decision.why&&
+      r.verdict==='check'&&r.local.verdict!=='check').length;
+    const codexOnly=replies.every(r=>r.provider==='codex');
+    const direct=reviewed.filter(flagged).length-added;
+    const spent=lastRun?.external||audio?t(' Last run took ',' Последняя проверка заняла ')+seconds(lastRun.ms)+'.':'';
+    const heard=audio?.checked?t(' Whisper checked '+audio.checked+' of '+audio.total+' clips. Set aside · '+audio.supported+'.',
+      ' Whisper проверил '+audio.checked+' из '+audio.total+' отрывков. Отложено — '+audio.supported+'.'):
+      audio&&!audio.failed?t(' Replies arrived before the first audio check finished.',' Ответы пришли раньше, чем закончилась первая проверка звука.'):'';
+    const raised=audio?.raised?t(' Added to the list · ',' Добавлено к прослушиванию — ')+audio.raised+'.':'';
+    const error=audio?.failed?t(' Local audio check interrupted.',' Локальная проверка аудио прервалась.'):'';
+    const who=codexOnly?'Codex':t('Connected models','Внешняя проверка');
+    const split=replies.length?t('On device · '+direct+'. '+who+' added '+added+' from '+replies.length+' replies.',
+      'На устройстве — '+direct+'. '+who+(codexOnly?' добавил ':' добавила ')+added+' из '+replies.length+' ответов.'):'';
+    return (split+heard+raised+error+spent).trim();
   }
-  return {open,render,reset,update,clips,connectionName,results,lowerRisk,has:f=>notes.has(f),flagged,offline:()=>cfg.id==='builtin'};
+  return {open,render,reset,update,clips,quickPlan,quick,connectionName,results,lowerRisk,deferred,has:f=>notes.has(f),flagged,offline:()=>cfg.id==='builtin'};
 }
-

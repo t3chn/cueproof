@@ -106,7 +106,19 @@ def assemble(dest, platform, fetch=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('platform', choices=sorted(k[4:-4] for k in MANIFEST if k.startswith('ort-')))
-    parser.add_argument('dest', type=Path)
+    parser.add_argument('dest', type=Path, nargs='?')
+    parser.add_argument('--cache-only', action='store_true',
+                        help='Check the required inputs without copying models to another folder')
     parser.add_argument('--fetch', action='store_true')
     args = parser.parse_args()
-    assemble(args.dest, args.platform, args.fetch)
+    if args.cache_only:
+        if args.dest:
+            parser.error('Omit the destination with --cache-only')
+        for asset in MANIFEST:
+            if not asset.startswith('ort-') or asset == f'ort-{args.platform}.whl':
+                require(asset, args.fetch)
+        print('Verified cached inputs for', args.platform)
+    elif args.dest:
+        assemble(args.dest, args.platform, args.fetch)
+    else:
+        parser.error('Choose a destination or --cache-only')

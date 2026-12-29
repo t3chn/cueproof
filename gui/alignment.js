@@ -30,8 +30,15 @@ function tokens(text){
 }
 function wordList(words){
   const list=[];
+  // Common words repeat thousands of times in a long recording. Reuse only
+  // their tokenization within this pass. Each occurrence keeps its own clock.
+  const cache=words.length>256?new Map():null;
   for(const w of words){
-    const keys=tokens(w.word);
+    let keys=cache?.get(w.word);
+    if(!keys){
+      keys=tokens(w.word);
+      if(cache&&cache.size<4096&&w.word.length<=64)cache.set(w.word,keys);
+    }
     if(!keys.length)continue;
     const start=Math.round(w.start*1000), end=Math.round(w.end*1000);
     if(!Number.isFinite(start)||end<=start)continue;
@@ -1233,7 +1240,8 @@ function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
         // Only attach a clock when every displayed token maps to one
         // acoustic span. A range may start inside a multi-token ASR word.
         if(best.words.length<=256&&tokens(best.speech).join(' ')===best.keys.join(' ')){
-          finding.clocks=best.words.map(w=>[w.start,w.end]);
+          // Keep the original score with its clock for local review. Never send it to a provider.
+          finding.clocks=best.words.map(w=>[w.start,w.end,w.conf]);
         }
         const disagree=display&&raw&&(!aligned||raw.keys.join(' ')!==display.keys.join(' '));
         finding.uncertain=!!(best.weak||disagree);

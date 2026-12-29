@@ -1,6 +1,10 @@
-# Cueproof Video preview
+# Earlier browser experiment
 
-Open target/Cueproof-Video.html in desktop Chrome. Choose a video, an existing UTF-8 SRT and the spoken language. Use the timestamps to listen before changing anything. Save a new SRT and open it again to verify the edits. Files stay on the device. The published comparison tool and CLI do not include speech recognition.
+This page documents the Vosk prototype. For current offline speech recognition, listening suggestions and Codex, use [Cueproof Desktop](../desktop/README.md). [Инструкция на русском](../desktop/README.ru.md). The file below is a local build output.
+
+## Cueproof Video preview
+
+After building it, open `target/Cueproof-Video.html` in desktop Chrome. Choose a video, an existing UTF-8 SRT and the spoken language. Use the timestamps to listen before changing anything. Save a new SRT and open it again to verify the edits. Files stay on the device. The published comparison tool and CLI do not include speech recognition.
 
 The preview decodes the primary audio track with Mediabunny and WebCodecs, then passes mono samples to Vosk in a worker. The models are embedded. Only the selected model is unpacked. Recognition runs once per file and language until the page is cleared or closed. Word voting within a 12-second window estimates which speech belongs to each subtitle. Exact word matches allow a timing comparison. The other findings are suggestions for human review. Translations, paraphrases, repeated words, background noise and large shifts can produce incorrect matches. Audio must be decodable by the browser and at least 16 kHz.
 
@@ -13,7 +17,7 @@ cargo build --release --lib --locked --target wasm32-unknown-unknown
 python3 scripts/gui.py
 mkdir -p target/speech
 cp speech/package*.json target/speech/
-npm ci --prefix target/speech --ignore-scripts --no-audit --no-fund
+npm ci --prefix target/speech --include=dev --ignore-scripts --no-audit --no-fund
 for model in ru-0.22 en-us-0.15
 do
   curl -fL "https://alphacephei.com/vosk/models/vosk-model-small-$model.zip" -o "target/$model.zip"

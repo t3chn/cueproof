@@ -64,4 +64,3 @@ def load(lang,split='dev'):
 if __name__=='__main__':
     for code in [arg for arg in sys.argv[1:] if arg!='--test'] or ['en_us','ru_ru']:
         load(code,'test' if '--test' in sys.argv else 'dev')
-

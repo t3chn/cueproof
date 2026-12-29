@@ -6,18 +6,19 @@ These instructions are for maintainers. To use the app, [open an extracted build
 
 ## Native build
 
-Run commands from the Cueproof repository root. The preview was built with Rust 1.101 on Apple Silicon, Node 26, Python 3.14, CMake 3.31 or later and a C++17 toolchain. Have libclang, the Rust wasm32-unknown-unknown target, curl and npm available. The example shell is Bash. Building the Mac icon also requires Chrome and iconutil. The Mac package uses an ad hoc signature.
+Run commands from the Cueproof repository root. The preview was built with Rust 1.101 on Apple Silicon, Node 26, Python 3.14, CMake 3.31 or later and a C++17 toolchain. Have libclang, the Rust wasm32-unknown-unknown target, curl and npm available. The native example below targets an Apple Silicon Mac using Bash. Install Rust 1.88.0 with its wasm32-unknown-unknown target and Rust 1.101.0 with Clippy before going offline. Use 1.101.0 as the active native toolchain. Building the Mac icon also requires Chrome and iconutil. The Mac package uses an ad hoc signature.
 
-Use a clean checkout and keep the build cache under `target/`. Fetching the dependencies and preparing resources need network access once. The installed app has no downloader.
+Use a clean checkout and keep the build cache under `target/`. Python 3.11 or later with the tarfile data filter is required. Run the blocks in order in the same shell. Skip the cross-compilation section for a native Mac build. Fetching the dependencies and preparing resources need network access once. The installed app has no downloader.
 
 ```sh
 set -eu
+unset CARGO_TARGET_DIR
 export CARGO_HOME="$PWD/target/desktop/cargo"
 export npm_config_cache="$PWD/target/desktop/npm-cache"
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p target/speech target/gui-tools "$CARGO_HOME"
 cp speech/package.json speech/package-lock.json target/speech/
-npm ci --prefix target/speech --ignore-scripts --no-audit --no-fund
+npm ci --prefix target/speech --omit=dev --ignore-scripts --no-audit --no-fund
 npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
 cargo fetch --locked
 cargo fetch --locked --manifest-path desktop/Cargo.toml
@@ -48,7 +49,10 @@ node scripts/desktop-icon.cjs
 python3 scripts/desktop_package.py macos-arm64 target/desktop/build/release/cueproof-desktop
 python3 scripts/desktop_verify.py target/desktop/verification-01
 (cd dist && shasum -a 256 -c SHA256SUMS)
+open target/desktop/verification-01/macos-arm64/Cueproof.app
 ```
+
+Use a fresh destination for each extraction. The verifier stops if a platform folder already exists. The last line opens the verified app on a Mac. In automated tests skip that line and use the LaunchServices test below. The ZIP itself is in `dist`. To open a downloaded ZIP, extract it first.
 
 Use the icon command on macOS only. For the other builds, match the platform to the actual executable. Leave `--fetch` off the packaging command. Each archive includes its own resources and notices. The verifier checks all archives listed in `dist/SHA256SUMS`, creates a new extraction directory per platform, checks binary headers, GUI subsystem on Windows, version, bundled UI, model digests and runtime bytes. Use the packager's `--output` and the verifier's `--source` to stage archives outside `dist`. Choose an unused extraction directory for each verification. Run the extracted executables separately to check behavior.
 
@@ -59,7 +63,7 @@ Use the icon command on macOS only. For the other builds, match the platform to 
 | `linux-x64` | `x86_64-unknown-linux-gnu` | tar.gz with Cueproof and resources |
 | `windows-x64` | `x86_64-pc-windows-gnu` for the tested cross-build | ZIP with Cueproof.exe and resources |
 
-This revision cross-builds Linux arm64, Linux x64 and Windows x64 with cargo-zigbuild 0.20.1 and Zig 0.14.1. Install the three Rust targets in the build toolchain before going offline. Use an empty `target/cross/manifest` and a fresh copy of the dependency. [The AArch64 wrapper](../scripts/desktop-aarch64-link.py) passes rustc’s Cortex-A53 843419 workaround to Zig’s bundled LLD. It verifies the selected driver, target and temporary output before producing the binary. The Mac host needs a target-aware build script for whisper-rs-sys 0.15.0. [The included patch](whisper-cross.patch) only changes that build script, including target header selection, archive names and optional macOS BLAS linkage. It does not change Whisper decoding. Keep the registry cache intact.
+This revision cross-builds Linux arm64, Linux x64 and Windows x64 with cargo-zigbuild 0.20.1 and Zig 0.14.1. Install the three Rust targets in the build toolchain before going offline. Use an empty `target/cross/manifest` and a fresh copy of the dependency. [The AArch64 wrapper](../scripts/desktop-aarch64-link.py) passes rustc’s Cortex-A53 843419 workaround to Zig’s bundled LLD. It verifies the selected driver, target and temporary output before producing the binary. Use the same Cargo home and shell variables as in the native build. The Mac host needs a target-aware build script for whisper-rs-sys 0.15.0. [The included patch](whisper-cross.patch) only changes that build script, including target header selection, archive names and optional macOS BLAS linkage. It does not change Whisper decoding. Keep the registry cache intact.
 
 ```sh
 mkdir -p target/cross/manifest target/cross/bin
@@ -91,7 +95,22 @@ export BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--target=x86_64-w64-windo
 cargo zigbuild --manifest-path "$manifest" --target x86_64-pc-windows-gnu --release --offline --locked
 ```
 
-Prepare all three resource caches with `scripts/desktop_assets.py`, using different destination directories for each platform. Package each Linux binary from `target/cross/build/<target>/release/cueproof-desktop` and the Windows binary from `target/cross/build/x86_64-pc-windows-gnu/release/cueproof-desktop.exe`. The Windows ABI requires regenerated bindings. Do not reuse Linux bindings.
+The Windows ABI requires regenerated bindings. Do not reuse Linux bindings. For cross-packaging, fetch each missing runtime once. The packager assembles its own temporary resource directory per platform. The cache check avoids generating a second resource directory for each target. After building the Mac ZIP in the same checkout, expect four archives in the checksum file.
+
+```sh
+for platform in linux-arm64 linux-x64 windows-x64
+do
+  case "$platform" in
+    linux-arm64) binary=aarch64-unknown-linux-gnu/release/cueproof-desktop ;;
+    linux-x64) binary=x86_64-unknown-linux-gnu/release/cueproof-desktop ;;
+    windows-x64) binary=x86_64-pc-windows-gnu/release/cueproof-desktop.exe ;;
+  esac
+  python3 scripts/desktop_assets.py "$platform" --cache-only --fetch
+  python3 scripts/desktop_package.py "$platform" "target/cross/build/$binary"
+done
+python3 scripts/desktop_verify.py target/desktop/verification-02
+(cd dist && shasum -a 256 -c SHA256SUMS)
+```
 
 Build inputs and archive ordering are pinned. Compiler output, signing bytes and performance can vary with toolchain and hardware. The checksums identify a particular build.
 
@@ -99,34 +118,45 @@ Build inputs and archive ordering are pinned. Compiler output, signing bytes and
 
 Opening Cueproof without arguments starts a private session in the default browser. The app binds only to IPv4 loopback. A per-launch random key in the fragment is removed from the address bar. Requests to the local engine need the matching Host, Origin and session header. Treat the URL printed by `--listen` as private. Each tab holds a streaming lease. The last disconnect starts a short grace period for reloads. A headless client without a tab has an inactivity timeout.
 
-For automated transcription, send signed little-endian mono PCM at 16 kHz to the desktop executable. These examples use a development build and a prepared fixture.
+For automated transcription, send signed little-endian mono PCM at 16 kHz to the desktop executable. These commands use the two recordings shipped in this repository. Run from the project root after the native build. Strip the WAV headers before sending samples to standard input.
 
 ```sh
 exe=target/desktop/build/release/cueproof-desktop
-"$exe" --transcribe ru --events <target/desktop/ru-90.pcm >target/desktop/events.jsonl
-"$exe" --transcribe en <target/desktop/en-42.pcm >target/desktop/words.json
-"$exe" --transcribe en --verify --events <target/desktop/en-42.pcm >target/desktop/verify.jsonl
+python3 -B - <<'PY'
+from pathlib import Path
+import wave
+for lang in ('ru', 'en'):
+    with wave.open(f'desktop/examples/satellite-{lang}.wav') as src:
+        assert (src.getframerate(), src.getsampwidth(), src.getnchannels()) == (16000, 2, 1)
+        Path(f'target/desktop/sample-{lang}.pcm').write_bytes(src.readframes(src.getnframes()))
+PY
+"$exe" --transcribe ru --events <target/desktop/sample-ru.pcm >target/desktop/events.jsonl
+"$exe" --transcribe en <target/desktop/sample-en.pcm >target/desktop/words.json
+"$exe" --transcribe en --verify --events <target/desktop/sample-en.pcm >target/desktop/verify.jsonl
 ```
 
 `--events` emits each processed window with absolute word times in seconds, cumulative audio position, elapsed inference milliseconds and a fallback flag. The fast model emits a raw text stream and an optional formatted stream. Without `--events` the output is a JSON object with segments and words. `--verify` selects the independent Whisper model. CPU workers default to up to six with headroom for media decoding. `CUEPROOF_THREADS` accepts an integer from 1 to 16, limited by available CPUs. The existing root `cueproof` executable still compares two files and is independent of the models.
 
 ## Tests
 
+Run these from the repository root with the native build and Chrome available. Set up the preview package first for the last check on macOS. These tests use the bundled recordings and local test doubles. No credentials are needed.
+
 ```sh
-node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs
+exe=target/desktop/build/release/cueproof-desktop
+export CARGO_TARGET_DIR="$PWD/target/desktop/build"
+node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tests/listening.cjs
+python3 -B research/verify_listening.py
 cargo clippy --offline --locked --release --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
-node desktop/tests/pickers.cjs "$exe"
-node desktop/tests/model-state.cjs "$exe"
-node desktop/tests/connectors.cjs "$exe"
-node desktop/tests/plan-ui.cjs "$exe"
-node desktop/tests/text-review.cjs "$exe"
-node desktop/tests/example.cjs "$exe"
-python3 desktop/tests/launch.py
+for test in pickers model-state connectors plan-ui text-review example walkthrough
+do
+  node "desktop/tests/$test.cjs" "$exe"
+done
+python3 desktop/tests/launch.py target/desktop/verification-01/macos-arm64/Cueproof.app
 ```
 
-The two menu tests exercise the visible controls, model switching, double clicks and keyboard confirmation without signing in. See the [Codex evaluation](../research/2026-12-29-codex.md) for separate commands to validate the measured data and replay the public examples.
+The two menu tests exercise the visible controls, model switching, double clicks and keyboard confirmation without signing in. The [listening comparison](../research/2026-12-29-listening.md) describes the offline decision log and its limits. The [original Codex evaluation](../research/2026-12-29-codex.md) refers to the earlier revision.
 
-The connector tests use loopback stubs, synthetic account data and the bundled recordings. They need no credentials or paid account. The [measurement notes](../research/2026-12-28-connectors.md) cover optional tests with real local models. The example runs entirely from the bundled recordings. The launch test is Mac-only and uses the extracted `dist/Cueproof.app`. The full suite also uses local media. On Mac, install imageio-ffmpeg 0.6.0 into `target/qa-tools` with a project-local Python. Use the Milena and Samantha voices for the synthetic clips. Prepare the two [public video excerpts and audio files](../research/2026-12-27-asr.md) as `target/asr/ru-90.{webm,wav}` and `target/asr/en-42.{webm,wav}`. WAV files must be signed mono PCM at 16 kHz.
+The connector tests use loopback stubs, synthetic account data and the bundled recordings. They need no credentials or paid account. The [measurement notes](../research/2026-12-28-connectors.md) cover optional tests with real local models. The example runs entirely from the bundled recordings. The launch test is Mac-only and opens `target/desktop/verification-01/macos-arm64/Cueproof.app` from the packaging step. The full suite also uses local media. On Mac, install imageio-ffmpeg 0.6.0 into `target/qa-tools` with a project-local Python. Use the Milena and Samantha voices for the synthetic clips. Prepare the two [public video excerpts and audio files](../research/2026-12-27-asr.md) as `target/asr/ru-90.{webm,wav}` and `target/asr/en-42.{webm,wav}`. WAV files must be signed mono PCM at 16 kHz.
 
 ```sh
 python3 scripts/video-fixtures.py
