@@ -49,6 +49,7 @@ async function checkLayout(page) {
       if (!element.offsetWidth || element.closest('dialog:not([open])')) continue;
       const box = element.getBoundingClientRect();
       if (box.left < -2 || box.right > innerWidth + 2) bad.push(element.id || element.className || element.tagName);
+      if (element.closest('footer') && box.height < 42) bad.push('small footer target');
     }
     if (document.body.innerText.includes('undefined')) bad.push('missing copy');
     return bad;

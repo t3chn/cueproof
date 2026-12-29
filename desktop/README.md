@@ -2,21 +2,21 @@
 
 **Only have a recording?** [Create timed subtitles](#create-subtitles-from-one-recording) from video or audio. **Already have an SRT?** [Check it against the recording](#check-your-own-recording) and save a corrected copy.
 
-[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html)
+[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
 
 ## Download Cueproof Desktop
 
-- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
-- [**Windows** · 406 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
-- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
+- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
+- [**Windows** · 406 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
+- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
 
 The app opens a browser tab on your computer. Your recording stays on the device. Both speech models are included. You can create and check subtitles offline without an account or subscription.
 
-[Desktop 0.4.0](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/SHA256SUMS)
+[Desktop 0.4.1](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.1) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/SHA256SUMS)
 
 **Mac won’t open the app?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
 
-**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html), open it in your browser and click **Try an example**. Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
+**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html), open it in your browser and click **Try an example** (**Example** on small screens). Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
 
 ## Create subtitles from one recording
 
@@ -70,7 +70,7 @@ The test combined 1,842 English speech recordings with a generated picture in a 
 
 A consistent offset across the recording can be corrected in one step. Check the beginning and end before saving. If an offset would move captions outside the recording, the app leaves them in place.
 
-For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Use **Desktop 0.4.0** to create or check subtitles from a recording.
+For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Use **Desktop 0.4.1** to create or check subtitles from a recording.
 
 ## Check the wording
 
@@ -120,6 +120,7 @@ For one line, choose **Ask a model** next to it. The service receives the select
 - Timing is an estimate. A speaker's first and last sounds can land between word timestamps. The initial tolerance is 500 ms. Shorter settings increase warnings.
 - Check a supported local media file in an up-to-date browser. Chrome on macOS has the widest test coverage here. Container, audio codec and picture playback are separate capabilities. A time button can play an audio excerpt when the picture is unavailable. AC-3, E-AC-3 and DTS have bundled decoders. For FLAC use a current browser. An older WebKit build advertised support but could not decode the test file. Encrypted media and some codec combinations are unsupported.
 - Speech review reads media in pieces. Video size has no fixed byte limit in Cueproof. The transcript and report still grow with the number of words. One audio track at a time, constant sample rate 8–192 kHz, up to 32 MiB of UTF-8 SRT, 250,000 cues and 600,000 comparison tokens per stream. Available memory and browser limits still apply.
+- The timecode under **About & licenses** opens a website in a new tab only when you activate it. The link includes no recording, subtitles or session details.
 - Keep the app folder together. The browser sends short mono samples to the local engine. Speech recognition stays on your computer. Optional external text review sends selected subtitles and transcript readings to the chosen service. A local server can forward them elsewhere. API keys and suggestions last only for this tab. Sign out of the browser connection in the model settings. Its device registration is kept for your next sign-in. The CLI connection uses the separate session managed by Codex. The server listens on IPv4 loopback only. Closing the last tab normally stops it within seconds. A headless client without a browser lease expires after 30 minutes of inactivity following recognition.
 
 | Package | Requirements |

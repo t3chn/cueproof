@@ -2,7 +2,7 @@
 
 **Turn a recording into subtitles. Catch the words that came out wrong.**
 
-[Download for Mac · Apple Silicon](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-macos-arm64.zip) · [Windows x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-windows-x64.zip) · [Linux x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-x64.tar.gz) · [Linux ARM64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-arm64.tar.gz) · [Инструкция на русском](desktop/README.ru.md)
+[Download for Mac · Apple Silicon](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-macos-arm64.zip) · [Windows x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-windows-x64.zip) · [Linux x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-x64.tar.gz) · [Linux ARM64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-arm64.tar.gz) · [Инструкция на русском](desktop/README.ru.md)
 
 Cueproof listens to English and Russian speech on your computer. Both models come with the app. No account, upload or terminal needed.
 
@@ -20,15 +20,15 @@ Extract the whole archive. Open **Cueproof.app** on Mac, **Cueproof.exe** on Win
 
 ## Can you hear the difference?
 
-[![Ear vs Subs, an audio quiz in English and Russian](landing/ear-vs-subs.png)](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html)
+[![Ear vs Subs, an audio quiz in English and Russian](landing/ear-vs-subs.png)](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
 
-[**Play Ear vs Subs in English or Russian**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html) · [**Сыграть в «Ухо против титров»**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html)
+[**Play Ear vs Subs in English or Russian**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html) · [**Сыграть в «Ухо против титров»**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
 
 Download one HTML file and open it in your browser. Three voices, two subtitles per round. Did the speaker say the Moon is covered in dust or ducks? Switch **EN / RU** for a different set of recordings. Try the example to hear one clip and download the original and corrected subtitles.
 
-## About Desktop 0.4.0
+## About Desktop 0.4.1
 
-Mac requires Apple Silicon and macOS 14 or later. The downloads have no verified publisher signature or Apple notarization. [First steps and system requirements](desktop/README.md) · [Release notes](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/SHA256SUMS)
+Mac requires Apple Silicon and macOS 14 or later. The downloads have no verified publisher signature or Apple notarization. [First steps and system requirements](desktop/README.md) · [Release notes](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.1) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/SHA256SUMS)
 
 Speech recognition can miss words. Check names, numbers and negatives by ear. **Play in order** skips to flagged clips. Ask Whisper for a second listen or [connect your own text model](desktop/CONNECTORS.md) after the offline check. [Five-hour review test](research/2026-12-29-listening.md) · [Subtitle creation tests](research/2026-12-29-create.md)
 

@@ -2,21 +2,21 @@
 
 **Есть только видео или аудио?** [Создайте SRT](#из-записи-в-srt) с текстом и временем каждой фразы. **Субтитры уже есть?** [Сверьте их с записью](#проверьте-своё-видео) и сохраните исправленную копию.
 
-[English guide](README.md) · [Сыграть в «Ухо против титров»](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html)
+[English guide](README.md) · [Сыграть в «Ухо против титров»](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
 
 ## Скачайте Cueproof для своего компьютера
 
-- [**Mac** · 409 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-macos-arm64.zip) для чипов Apple M1 и новее, macOS 14+. Распакуйте ZIP и откройте **Cueproof.app**.
-- [**Windows** · 406 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-windows-x64.zip) для Windows 10 и 11 на Intel или AMD. Нажмите **Извлечь всё**. В распакованной папке откройте **Cueproof.exe**.
-- [**Linux** · 419 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-x64.tar.gz) для Intel и AMD или [**Linux ARM64** · 416 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-arm64.tar.gz). Распакуйте папку целиком и откройте файл **Cueproof**.
+- [**Mac** · 409 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-macos-arm64.zip) для чипов Apple M1 и новее, macOS 14+. Распакуйте ZIP и откройте **Cueproof.app**.
+- [**Windows** · 406 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-windows-x64.zip) для Windows 10 и 11 на Intel или AMD. Нажмите **Извлечь всё**. В распакованной папке откройте **Cueproof.exe**.
+- [**Linux** · 419 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-x64.tar.gz) для Intel и AMD или [**Linux ARM64** · 416 МБ](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-arm64.tar.gz). Распакуйте папку целиком и откройте файл **Cueproof**.
 
 Откроется вкладка в браузере. Видео остаётся на компьютере. Создавать и проверять субтитры можно без интернета и аккаунта. Обе модели распознавания уже в архиве.
 
-У [Desktop 0.4.0](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0) нет подписи издателя и нотариальной проверки Apple. Система может предупредить об этом или заблокировать запуск. Для Mac с Intel сборки пока нет. [Все требования](#какой-архив-выбрать) · [Контрольные суммы](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/SHA256SUMS)
+У [Desktop 0.4.1](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.1) нет подписи издателя и нотариальной проверки Apple. Система может предупредить об этом или заблокировать запуск. Для Mac с Intel сборки пока нет. [Все требования](#какой-архив-выбрать) · [Контрольные суммы](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/SHA256SUMS)
 
 **Mac остановил запуск?** Сверьте текст окна со [справкой Apple](https://support.apple.com/ru-ru/102445). Если сомневаетесь в происхождении файла, закройте предупреждение. Ниже можно посмотреть на примере, как Cueproof находит и исправляет три ошибки, не запуская программу.
 
-**Попробуйте без программы.** Скачайте [HTML-файл с игрой](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html) и откройте его в браузере. Внизу нажмите **Попробовать на примере**. На записи слышно «спутник», а в титрах «компас». Кнопка **EN** переключит игру и пример на английский язык.
+**Попробуйте без программы.** Скачайте [HTML-файл с игрой](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html) и откройте его в браузере. Внизу нажмите **Попробовать на примере**. На телефоне эта кнопка называется **Пример**. На записи слышно «спутник», а в титрах «компас». Кнопка **EN** переключит игру и пример на английский язык.
 
 ## Из записи в SRT
 
@@ -136,6 +136,8 @@
 ## Файл остаётся на компьютере
 
 Адрес `127.0.0.1` ведёт на ваш компьютер. Распознавание речи, перепроверка с Whisper и встроенная проверка текста работают без интернета. Всё необходимое есть в архиве.
+
+Если нажать на таймкод в разделе **О программе и лицензии**, в новой вкладке откроется сайт. Ссылка не содержит записи, субтитров или данных сеанса.
 
 Если вы подключили свой сервис, он получит отмеченный текст после подтверждения. Даже локальный сервер может переслать запрос дальше. Видео и звук остаются у вас. Закрытие вкладки очищает введённый ключ и ответы. При входе через браузер нажмите **Выйти** в настройках модели, чтобы отключить аккаунт. Регистрация устройства сохранится. При подключении через Codex входом и выходом управляет сам Codex. Выбор модели действует до закрытия вкладки.
 
