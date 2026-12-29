@@ -9,7 +9,7 @@ on:
         description: Handle the pinned Desktop draft
         type: choice
         default: skip
-        options: [skip, verify, remaining, resume]
+        options: [skip, verify, remaining, resume, native]
 permissions:
   contents: read
 jobs:
@@ -131,9 +131,17 @@ jobs:
       (github.event_name == 'push' && github.ref_type == 'tag') ||
       (github.event_name == 'workflow_dispatch' && github.repository == 't3chn/cueproof' &&
        github.actor == 't3chn' && github.triggering_actor == 't3chn' && github.ref == 'refs/heads/main' &&
-       (inputs.desktop == 'verify' || inputs.desktop == 'remaining' || inputs.desktop == 'resume'))
+       (inputs.desktop == 'verify' || inputs.desktop == 'remaining' || inputs.desktop == 'resume' ||
+        inputs.desktop == 'native'))
     needs: [build, desktop]
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: >-
+          ${{ fromJSON(github.event_name == 'push' && '["ubuntu-24.04"]' ||
+                      inputs.desktop == 'native' && '["windows-2022","ubuntu-24.04","ubuntu-24.04-arm"]' ||
+                      '["macos-15"]') }}
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     steps:
@@ -144,14 +152,57 @@ jobs:
       - uses: actions/setup-python@v6
         if: github.event_name == 'workflow_dispatch'
         with:
-          python-version: '3.14.4'
+          python-version: ${{ inputs.desktop == 'native' && '3.13' || '3.14.4' }}
       - name: Check immutable Desktop archives in the unpublished preview
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop != 'native'
         timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.desktop }}
         run: python -B scripts/recover_preview.py "$MODE"
+      - uses: actions/setup-node@v6
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop == 'native'
+        with:
+          node-version: '24'
+      - name: Read the staged archive and checksum file
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop == 'native'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Windows-X64) asset=965931597; archive=windows-x64.zip ;;
+            Linux-X64) asset=965952321; archive=linux-x64.tar.gz ;;
+            Linux-ARM64) asset=965955072; archive=linux-arm64.tar.gz ;;
+            *) exit 2 ;;
+          esac
+          out=target/desktop/downloaded
+          root=repos/t3chn/cueproof/releases/assets
+          mkdir -p "$out"
+          gh api -H 'Accept: application/octet-stream' "$root/964973001" > "$out/SHA256SUMS"
+          test "$(sha256sum "$out/SHA256SUMS" | cut -d' ' -f1)" = 11aa0a929637c23440c24bc8038ea77e29c33416c69cff428a1a66d1a543b9a9
+          gh api -H 'Accept: application/octet-stream' "$root/$asset" > "$out/Cueproof-0.4.0-dev-$archive"
+      - name: Check the staged bytes without release credentials
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop == 'native'
+        run: python -B scripts/test_desktop_download.py target/desktop/downloaded --checksums-only
+      - name: Prepare the browser test
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop == 'native'
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/desktop/browsers
+        run: |
+          set -euo pipefail
+          npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == ARM64 ]]; then
+            node target/gui-tools/node_modules/playwright-core/cli.js install chromium --only-shell
+            shell=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name headless_shell -print -quit)
+            test -x "$shell"
+            echo "CHROMIUM_EXECUTABLE=$shell" >> "$GITHUB_ENV"
+          fi
+      - name: Verify checksums, launch Desktop, listen, fix and re-open both sample files
+        if: github.event_name == 'workflow_dispatch' && inputs.desktop == 'native'
+        run: python -B scripts/test_desktop_download.py target/desktop/downloaded
       - uses: actions/download-artifact@v7
         if: github.event_name == 'push'
         with:

@@ -1,16 +1,10 @@
 name: Check Desktop downloads
 on:
   workflow_dispatch:
-    inputs:
-      staged:
-        description: Check the pinned Windows and Linux draft files before publishing
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
   preview:
-    if: ${{ !inputs.staged }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,65 +43,6 @@ jobs:
             curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
               --connect-timeout 20 --max-time 300 --retry 2 -o "$out/$file" "$root/$file"
           done
-          python -B scripts/test_desktop_download.py "$out" --checksums-only
-      - name: Prepare the browser test
-        shell: bash
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/desktop/browsers
-        run: |
-          set -euo pipefail
-          npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == ARM64 ]]; then
-            node target/gui-tools/node_modules/playwright-core/cli.js install chromium --only-shell
-            shell=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name headless_shell -print -quit)
-            test -x "$shell"
-            echo "CHROMIUM_EXECUTABLE=$shell" >> "$GITHUB_ENV"
-          fi
-      - name: Verify checksums, launch Desktop, listen, fix and re-open both sample files
-        run: python -B scripts/test_desktop_download.py target/desktop/downloaded
-  staged:
-    if: >-
-      inputs.staged && github.repository == 't3chn/cueproof' &&
-      github.actor == 't3chn' && github.triggering_actor == 't3chn' && github.ref == 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2022
-            archive: windows-x64.zip
-            asset: 965931597
-          - os: ubuntu-24.04
-            archive: linux-x64.tar.gz
-            asset: 965952321
-          - os: ubuntu-24.04-arm
-            archive: linux-arm64.tar.gz
-            asset: 965955072
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - name: Check the exact staged files against the reviewed checksums
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ matrix.archive }}
-          ASSET: ${{ matrix.asset }}
-        run: |
-          set -euo pipefail
-          out=target/desktop/downloaded
-          root=repos/t3chn/cueproof/releases/assets
-          mkdir -p "$out"
-          gh api -H 'Accept: application/octet-stream' "$root/964973001" > "$out/SHA256SUMS"
-          test "$(sha256sum "$out/SHA256SUMS" | cut -d' ' -f1)" = 11aa0a929637c23440c24bc8038ea77e29c33416c69cff428a1a66d1a543b9a9
-          gh api -H 'Accept: application/octet-stream' "$root/$ASSET" > "$out/Cueproof-0.4.0-dev-$ARCHIVE"
           python -B scripts/test_desktop_download.py "$out" --checksums-only
       - name: Prepare the browser test
         shell: bash
