@@ -2,10 +2,25 @@
 
 **Catch a missing line, a late subtitle or a word the speaker never said.**
 
-- **Have two subtitle files?** [Get the single HTML file](https://github.com/t3chn/cueproof/releases/download/v0.3.1/Cueproof.html). Check an export on Mac, Windows or Linux.
-- **Have a video and subtitles?** [Cueproof Desktop](desktop/README.md) checks the sound in English or Russian. The preview is available [from source](desktop/BUILD.md). [Инструкция на русском](desktop/README.ru.md).
+[Download for Mac · Apple Silicon](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-macos-arm64.zip) · [Windows x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-windows-x64.zip) · [Linux x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-x64.tar.gz) · [Linux ARM64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-arm64.tar.gz) · [Инструкция на русском](desktop/README.ru.md)
 
-## Check an export in your browser
+## Did the speaker really say that?
+
+Cueproof listens to an English or Russian recording and compares it with your subtitles. Click a time to hear the line, fix the words or timing, and save a new SRT. Your video stays on your computer.
+
+1. Extract the entire archive. Open **Cueproof.app** on Mac, **Cueproof.exe** on Windows or **Cueproof** on Linux. A browser tab opens.
+2. Click **Try a sample**. Listen to the last line. Was it “radio” or “satellite”?
+3. For your own recording, drop the video and its **.srt** subtitles into the window. Choose the spoken language and click **Check video**.
+
+![Listen to the changed word in the Desktop sample](desktop/example.png)
+
+[Desktop 0.4.0-dev](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0-dev) is a free preview. Both speech models work offline. Downloads have no publisher signatures or Apple notarization. Mac requires Apple Silicon and macOS 14 or later. [System requirements and first steps](desktop/README.md) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/SHA256SUMS)
+
+**Play in order** plays the flagged clips. Ask Whisper for a second listen or [connect your own text model](desktop/CONNECTORS.md) after the offline check. [See what changed in the five-hour test](research/2026-12-29-listening.md).
+
+## Compare two subtitle files
+
+[Download Cueproof.html](https://github.com/t3chn/cueproof/releases/download/v0.3.1/Cueproof.html) for a quick check between two exports on Mac, Windows or Linux. This version compares text and timing only.
 
 Double-click **Cueproof.html**. It opens in your browser and works offline. No account or installation required.
 
@@ -32,16 +47,6 @@ The black bar **A** shows the original timing. The orange bar **B** shows when t
 
 The default tolerance is a quarter of a second. The downloadable HTML compares two files. If both copies have the same mistake, it can pass unnoticed.
 
-## Did the speaker really say that?
-
-The [Desktop preview](desktop/README.md) checks English or Russian subtitles against the recording itself. Choose **Play in order** to hear the flagged clips, or click a time for the whole line. Ask Whisper for a second listen, fix the words or timing, and save a new SRT. Your video stays on your computer.
-
-![Listen to the changed word in the Desktop sample](desktop/example.png)
-
-In the sample, decide whether you heard “radio” or “satellite”. **Review text → Check offline** works without an account. When **Check short clips** appears, Whisper can double-check those passages on your device. **Listen again** gives you clips to play. **Set aside** explains which warnings may come from the recognizer. You can still hear every line.
-
-For a second opinion, [connect your own model](desktop/CONNECTORS.md) and preview the exact text first. If you already use Codex with ChatGPT, try **Where Cueproof is unsure** after an offline review. [See what changed in the five-hour test](research/2026-12-29-listening.md).
-
 ## Privacy and file limits
 
 The standalone page reads the files you choose and leaves them untouched. The page includes the comparison engine and runs it locally in a background worker. You can cancel a check or switch between English and Russian.
@@ -50,6 +55,6 @@ Use a current desktop browser with JavaScript and WebAssembly enabled. The page 
 
 ## Automating a batch?
 
-The [optional command-line tools](https://github.com/t3chn/cueproof/releases/latest) use the same Rust engine. [Compare folders, save a report or set up CI](docs/guide.md).
+The [command-line tools](https://github.com/t3chn/cueproof/releases/tag/v0.3.1) compare subtitle exports using the same Rust engine as Cueproof.html. [Compare folders, save a report or set up CI](docs/guide.md).
 
 [Verify a download](docs/guide.md#verify-a-download) · [MIT license](LICENSE)

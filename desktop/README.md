@@ -1,26 +1,45 @@
 # Check subtitles against the sound
 
-This guide covers **Cueproof Desktop 0.4.0-dev**. Extract the entire archive if you already have a preview. The preview is available [from source](BUILD.md). The [public 0.3.1 download](https://github.com/t3chn/cueproof/releases/tag/v0.3.1) compares two files. Checking a recording requires Desktop.
+The speaker says **satellite**. The subtitle says **radio**. Cueproof finds lines like this, lets you hear the recording and saves your corrections to a new subtitle file.
 
-The speaker says **satellite**. The subtitle says **radio**. Click the time, hear the line, then choose what to change.
+[Инструкция и скачивание на русском](README.ru.md)
 
-![The sample report shows a line that appears early, a missing phrase and a changed word](example.png)
+## Download Cueproof Desktop
 
-**Hear the important parts in one click.** On a five-hour test video, **Play in order** took less than 20 minutes at normal speed, including pauses. The short list caught all three numbers we changed at the beginning, middle and end. You can try another SRT without waiting for speech recognition again. [See the tests and their limits](../research/2026-12-28-connectors.md).
+- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
+- [**Windows** · 407 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
+- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
 
-## Try the local preview
+The app opens a browser tab on your computer. Your recording stays on the device. Both speech models are included. No account, subscription or internet connection is needed to check audio.
 
-[Как проверить видео и исправить субтитры по-русски](README.ru.md)
+This [0.4.0-dev preview](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0-dev) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/SHA256SUMS)
 
-Extract the entire archive. Open **Cueproof**. A tab opens in your browser. The address starts with `127.0.0.1` because the app runs on your computer. No account, subscription, Python, terminal or separate model download is needed.
+**Mac stopped the app from opening?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
+
+## Try the six-second sample
 
 ![Drop a recording and an SRT together, or open the sample](start.png)
 
-1. Choose **Try a sample**. Click the three black time buttons to hear what happened. Click an underlined word to hear just that part of the recording.
-2. For your own recording, drop a video or audio file and a UTF-8 SRT onto the page. Choose English or Russian **speech**, then **Check video**. A file with multiple audio tracks offers a track selector. If the two sides of a stereo recording carry different voices, open **Settings** and pick the left or right channel.
-3. Open **Key differences → Play in order**. Cueproof skips reviewed passages and stops for edits. Press **Pause** or **Esc** to stop, then **Resume** to replay the current clip. For a single passage, choose **Clip** or click the time for the full line. With a clip selected, use **↑** and **↓** for adjacent clips and **Enter** to replay. Playback never marks a line as reviewed.
-4. Listen to the line. If in doubt, choose **Check again**. To focus on amounts and negatives, filter the report before using **Check again with Whisper**. Completed second checks survive cancellation in the same session. Choose **Key differences heard twice** for important passages where the two models heard the same wording. The complete list still includes smaller disagreements and uncertain results. Two models can make the same mistake.
-5. Edit or add a line. Use **Check my edits** to check the draft without listening to the entire file again. **Save new SRT** downloads a separate file. You can undo edits until you clear the page. Save before closing the tab.
+Click **Try a sample**. Click a black time button to hear the line, or an underlined word to hear just that word.
+
+![The sample report shows a line that appears early, a missing phrase and a changed word](example.png)
+
+| What you hear | What to click |
+| --- | --- |
+| The first subtitle appears before the speaker starts | **Edit → Use speech times** |
+| “Who is thousands of miles away” is missing | **Add subtitle** |
+| The speaker says “satellite” and the subtitle says “radio” | **Edit → Use heard text** |
+
+Click **Apply** after each edit. Choose **Check my edits**. You should see **After edits · 3 / 3**. Click **Save new SRT** to keep the corrected copy.
+
+## Check your own recording
+
+1. Drop a video or audio file and its UTF-8 SRT onto the page. Choose English or Russian **speech**, then **Check video**. A file with multiple audio tracks offers a track selector. If the two sides of a stereo recording carry different voices, open **Settings** and pick the left or right channel.
+2. Open **Key differences → Play in order**. Cueproof skips reviewed passages and stops for edits. Press **Pause** or **Esc** to stop, then **Resume** to replay the current clip. For a single passage, choose **Clip** or click the time for the full line. With a clip selected, use **↑** and **↓** for adjacent clips and **Enter** to replay. Playback never marks a line as reviewed.
+3. Listen to the line. If in doubt, choose **Check again**. To focus on amounts and negatives, filter the report before using **Check again with Whisper**. Completed second checks survive cancellation in the same session. Choose **Key differences heard twice** for important passages where the two models heard the same wording. The complete list still includes smaller disagreements and uncertain results. Two models can make the same mistake.
+4. Edit or add a line. Use **Check my edits** to check the draft without listening to the entire file again. **Save new SRT** downloads a separate file. You can undo edits until you clear the page. Save before closing the tab.
+
+**Hear the important parts in one click.** On a five-hour test video, **Play in order** took less than 20 minutes at normal speed, including pauses. The short list caught all three numbers we changed at the beginning, middle and end. You can try another SRT without waiting for speech recognition again. [See the tests and their limits](../research/2026-12-28-connectors.md).
 
 ## What comes first
 
@@ -90,4 +109,4 @@ For one line, choose **Ask a model** next to it. The service receives the select
 
 If the fast runtime cannot load, the bundled Whisper model takes over. Expect slower checks, approximate timing, no whole-track correction and no independent second listen. Operating systems may warn about software without a verified publisher. Only run a build whose origin you trust.
 
-[Build and test locally](BUILD.md) · [Speech samples and attribution](examples/README.md) · [Measurements and limits](../research/2026-12-28-desktop-quality.md)
+[See the four download and launch checks](https://github.com/t3chn/cueproof/actions/runs/52567052116) · [Build and test locally](BUILD.md) · [Speech samples and attribution](examples/README.md) · [Measurements and limits](../research/2026-12-28-desktop-quality.md)
