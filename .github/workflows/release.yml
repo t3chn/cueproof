@@ -4,6 +4,12 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      desktop:
+        description: Handle the pinned Desktop draft
+        type: choice
+        default: skip
+        options: [skip, verify, remaining, resume]
 permissions:
   contents: read
 jobs:
@@ -121,17 +127,38 @@ jobs:
           path: cueproof-v*-*.${{ matrix.extension }}
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && github.repository == 't3chn/cueproof' &&
+       github.actor == 't3chn' && github.triggering_actor == 't3chn' && github.ref == 'refs/heads/main' &&
+       (inputs.desktop == 'verify' || inputs.desktop == 'remaining' || inputs.desktop == 'resume'))
     needs: [build, desktop]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'ubuntu-24.04' }}
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          python-version: '3.14.4'
+      - name: Check immutable Desktop archives in the unpublished preview
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.desktop }}
+        run: python -B scripts/recover_preview.py "$MODE"
       - uses: actions/download-artifact@v7
+        if: github.event_name == 'push'
         with:
           path: dist
           merge-multiple: true
       - name: Publish release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
