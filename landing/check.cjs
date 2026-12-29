@@ -73,6 +73,28 @@ async function heard(page, file) {
   }, file);
 }
 
+async function checkCredit(page, locale) {
+  const link = page.getByRole('link', {name: /heurema\.dev/});
+  await page.evaluate(() => {
+    window.creditCalls = [];
+    window.open = (...args) => { window.creditCalls.push(args); return null; };
+  });
+  const calls = () => page.evaluate(() => window.creditCalls);
+  assert.match(await link.getAttribute('title'), locale === 'ru' ? /новой вкладке/ : /new tab/);
+  await page.locator('#sources').focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await link.evaluate(el => el === document.activeElement));
+  assert.ok(await link.locator('span').last().isVisible());
+  await link.hover();
+  await link.evaluate(el => el.click());
+  assert.deepEqual(await calls(), []);
+  const destination = ['https://heurema.dev', '_blank', 'noopener,noreferrer'];
+  await link.press('Enter');
+  assert.deepEqual(await calls(), [destination]);
+  await link.click();
+  assert.deepEqual(await calls(), [destination, destination]);
+}
+
 async function exercise(page, locale, tmp) {
   const ru = locale === 'ru';
   const rounds = ru ? [['orbit', 1], ['speech', 0], ['time', 1]]
@@ -144,6 +166,7 @@ async function exercise(page, locale, tmp) {
     else assert.equal(bytes.toString('utf8'), fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n'));
   }
   await page.click('#close');
+  await checkCredit(page, locale);
   const png = fs.readFileSync(await download(page, '#card', tmp));
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 630);
@@ -155,6 +178,7 @@ async function exercise(page, locale, tmp) {
   assert.match(await page.innerText('#invite'), /2/);
   await page.click('#start');
   await heard(page, clip(rounds[0][0]));
+  assert.equal(await page.getByRole('link', {name: /heurema\.dev/}).count(), 1);
   await page.close();
   mark(locale + ' · 3 voiced rounds, 2 modes, 4 download links, sample WAV and both SRTs, score card and challenge OK');
 }

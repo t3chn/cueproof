@@ -15,8 +15,9 @@ const copy = {
        pair: ['11:25', '11:35'], detail: 'Eleven thirty-five. Ten minutes went up in smoke.'}
     ],
     creditsNote: 'Real voices. Wrong answers written for the game.',
-    jump: 'Use my own video', demo: 'Try an example', guide: 'Desktop guide',
+    jump: 'Use my own video', demo: 'Try an example', shortDemo: 'Example', guide: 'Desktop guide',
     sources: 'Voices & credits', close: 'Close',
+    endCredit: 'Post-credits scene · Open heurema.dev in a new tab',
     caption: 'Subtitles', spoken: 'Recording', replay: 'Replay the recording',
     awards: ['KO by subtitles.', 'You got one!', 'You win on points!', 'A clean sweep!'],
     tie: 'You tied!', ahead: 'You beat your friend!', behind: 'Your friend wins this one.',
@@ -74,8 +75,9 @@ const copy = {
        pair: ['23:25', '23:35'], detail: 'Двадцать три тридцать пять. У титров сгорели десять минут.'}
     ],
     creditsNote: 'Голоса настоящие. Подмены придуманы для игры.',
-    jump: 'Перейти к своему видео', demo: 'Попробовать на примере', guide: 'Инструкция',
+    jump: 'Перейти к своему видео', demo: 'Попробовать на примере', shortDemo: 'Пример', guide: 'Инструкция',
     sources: 'Записи и авторы', close: 'Закрыть',
+    endCredit: 'Сцена после титров · Открыть heurema.dev в новой вкладке',
     caption: 'В титрах', spoken: 'В записи', replay: 'Послушать запись',
     awards: ['Титры победили.', 'Одна подмена из трёх.', 'Победа по очкам!', 'Ни одной ошибки!'],
     tie: 'Ничья с другом!', ahead: 'Вы обошли друга!', behind: 'Друг впереди.',

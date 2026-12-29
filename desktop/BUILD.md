@@ -10,7 +10,7 @@ Use [Build and release](../.github/workflows/release.yml) on the public reposito
 
 1. Run the normal checks on the exact commit. Prepare an unpublished draft for `desktop-v<version>` targeting that full commit SHA.
 2. In **Run workflow**, choose main and enter the numeric draft ID in **desktop_draft**. The default blank input only runs tests. The owner-only release job builds on macOS Apple Silicon, Windows x64, Linux x64 and Linux ARM64. It fetches the checksum-pinned runtimes, models and codec sources. Each runner packs its own executable.
-3. Before uploading, each runner unpacks the archive, checks the resources and runs both languages in a real browser. Two short WebM recordings exercise creation, playback, cached review, export and re-import. A silent MP4 tests extraction of timed text. The WAV samples exercise correction of a timing shift, missing phrase and changed word. The upload step checks the draft owner, ID, commit, version and file digest. It never replaces an asset or publishes the draft.
+3. Before uploading, each runner unpacks the archive, checks the resources and runs both languages in a real browser. Two short WebM recordings exercise creation, playback, cached review, export and re-import. A silent MP4 tests extraction of timed text. The WAV samples exercise correction of a timing shift, missing phrase and changed word. The credits test intercepts the optional external link locally and checks both keyboard and pointer activation. The upload step checks the draft owner, ID, commit, version and file digest. It never replaces an asset or publishes the draft.
 4. Compare all four staged sizes and hashes with the verified runner outputs. Put the sizes in [archives.json](../landing/archives.json), [build the bilingual game](../landing/README.md) and test the game with the same version. Include the four archives and `Cueproof-Duel.html` in `SHA256SUMS`. Keep the exact manifest in `desktop/releases/<version>.sha256`. Verify all six assets in the draft against the accepted files.
 5. Keep the release tag on the binary build commit. Commit the landing sources, updated guides and final checksums on main. After publication run [Check Desktop downloads](../.github/workflows/desktop-downloads.yml) on main. It downloads the native archives, game and sums anonymously, checks the digests, rebuilds the HTML for comparison and exercises the actual downloads.
 
@@ -162,7 +162,7 @@ node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tes
 python3 -B desktop/tests/verify-stage.py
 python3 -B research/verify_listening.py
 cargo clippy --offline --locked --release --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
-for test in pickers model-state connectors plan-ui text-review example walkthrough
+for test in credits pickers model-state connectors plan-ui text-review example walkthrough
 do
   node "desktop/tests/$test.cjs" "$exe"
 done

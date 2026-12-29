@@ -62,6 +62,10 @@ function showInfo(example) {
 $('#samplePlay').onclick = () => listen(examples[lang].wav, $('#samplePlay'), markLine);
 $$('[data-demo]').forEach(button => { button.onclick = () => showInfo(true); });
 $('#sources').onclick = () => showInfo(false);
+// Keep the destination out of speculative browser navigation.
+$('#endCredit').onclick = event => {
+  if (event.isTrusted) window.open('https://heurema.dev', '_blank', 'noopener,noreferrer');
+};
 $('#close').onclick = () => $('#info').close();
 $('#info').onclose = stopAudio;
 $('#info').onclick = event => { if (event.target === $('#info')) $('#info').close(); };
@@ -96,6 +100,8 @@ function localize(code, explicit = false) {
   $('.brand').setAttribute('aria-label', 'Cueproof · ' + t.demo);
   $('#fight').setAttribute('aria-label', t.title);
   $('#close').setAttribute('aria-label', t.close);
+  $('#endCredit').title = t.endCredit;
+  $('#endCredit').setAttribute('aria-label', t.endCredit);
   $('.paths').setAttribute('aria-label', t.task);
   $('#copyFallback').href = $('.guideLink').href = desktop.guides[lang];
   $('#apple').href = 'https://support.apple.com/' + (lang === 'ru' ? 'ru-ru' : 'en-us') + '/102445';

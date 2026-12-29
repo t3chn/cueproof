@@ -130,9 +130,16 @@
 </section>
 </main>
 <footer>
-  <button data-demo data-i="demo"></button>
+  <button data-demo><span data-i="demo"></span><span data-i="shortDemo"></span></button>
   <a class="guideLink" rel="noreferrer" target="_blank" data-i="guide"></a>
-  <button id="sources" data-i="sources"></button>
+  <div class="colophon">
+    <button id="sources" data-i="sources"></button>
+    <button id="endCredit" type="button" role="link" tabindex="0">
+      <span aria-hidden="true">00:00:42,000</span>
+      <span aria-hidden="true">[heurema.dev]</span>
+      <svg aria-hidden="true"><use href="#open"/></svg>
+    </button>
+  </div>
 </footer>
 <dialog id="info" aria-labelledby="dialogTitle">
   <div class="details">

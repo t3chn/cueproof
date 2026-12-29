@@ -15,6 +15,23 @@ const cueStudio=(()=>{
     shape(svg,'path',{d:path});
     return svg;
   }
+  const about=document.querySelector('.credits summary');
+  const endCredit=document.createElement('div');
+  endCredit.className='endCredit';
+  about.after(endCredit);
+  const link=add(endCredit,'button','');
+  link.type='button';
+  link.tabIndex=0;
+  link.setAttribute('role','link');
+  add(link,'span','00:00:42,000').setAttribute('aria-hidden','true');
+  add(link,'span','[heurema.dev]');
+  icon(link,'M6 18 18 6M7 6h11v11');
+  const hint=add(endCredit,'span','');
+  hint.setAttribute('aria-hidden','true');
+  // No navigable URL for the browser to preload while working offline.
+  link.onclick=event=>{
+    if(event.isTrusted)window.open('https://heurema.dev','_blank','noopener,noreferrer');
+  };
   $('title').hidden=true;
   add(brand,'strong','Cueproof');
   header.insertBefore($('modes'),$('offline'));
@@ -68,7 +85,9 @@ const cueStudio=(()=>{
     $('listen').textContent=t('Check subtitles','Проверить субтитры');
     $('diff').textContent=t('Compare files','Сравнить файлы');
     $('lang').setAttribute('aria-label',ru?'Switch to English':'Переключить на русский');
-    document.querySelector('.credits summary').textContent=t('Licenses','Лицензии');
+    about.textContent=t('About & licenses','О программе и лицензии');
+    hint.textContent=t('Post-credits scene · Opens in a new tab','Сцена после титров · Откроется в новой вкладке');
+    link.setAttribute('aria-label','heurema.dev. '+hint.textContent);
     cuePickers.sync($('fileMode').querySelector('.panel'));
   }
   $('reset').addEventListener('click',()=>cuePickers.sync($('fileMode').querySelector('.panel')));
