@@ -1,26 +1,47 @@
-# Check subtitles against the sound
+# Create subtitles or check an existing SRT
 
-The speaker says **satellite**. The subtitle says **radio**. Cueproof finds lines like this, lets you hear the recording and saves your corrections to a new subtitle file.
+**Only have a recording?** [Create timed subtitles](#create-subtitles-from-one-recording) from video or audio. **Already have an SRT?** [Check it against the recording](#check-your-own-recording) and save a corrected copy.
 
-[Инструкция и скачивание на русском](README.ru.md)
+[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html)
 
 ## Download Cueproof Desktop
 
-- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
-- [**Windows** · 407 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
-- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/Cueproof-0.4.0-dev-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
+- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
+- [**Windows** · 406 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
+- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-0.4.0-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
 
-The app opens a browser tab on your computer. Your recording stays on the device. Both speech models are included. No account, subscription or internet connection is needed to check audio.
+The app opens a browser tab on your computer. Your recording stays on the device. Both speech models are included. You can create and check subtitles offline without an account or subscription.
 
-This [0.4.0-dev preview](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0-dev) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0-dev/SHA256SUMS)
+[Desktop 0.4.0](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.0) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/SHA256SUMS)
 
-**Mac stopped the app from opening?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
+**Mac won’t open the app?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
+
+**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.0/Cueproof-Duel.html), open it in your browser and click **Try an example**. Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
+
+## Create subtitles from one recording
+
+Open **Cueproof**. A browser tab opens on your computer. You can work offline without a terminal, extension or account.
+
+1. Choose **Create subtitles** and drop a recording into the window. Or choose **Try a sample**.
+2. Pick the spoken language. Click **Create subtitles** below the recording. **Cancel** stops the job without exporting a partial file.
+3. Click a time to hear the line or an underlined word to play it in context. Choose **Edit** to change its words, start or end. Click **Apply**.
+4. Click **Download SRT** before closing the tab. The new UTF-8 file leaves your originals untouched.
+
+![Draft subtitle editor with playback, editing and download](create-en.png)
+
+**Two phrases in one line?** Choose **Edit**, put the cursor between words and click **Split at cursor**. Listen to the result to check the estimated boundary. You can also merge short neighbors or remove a stray line. Choose **Undo last change** before the next edit or download to reverse the last structural change.
+
+**Subtitles already inside the video?** Select a text track and choose **Extract track**. This copies text and timestamps without listening, even in a silent video. Supported tracks include basic tx3g in non-fragmented MP4, M4V and MOV files and timed UTF-8 text in MKV. The SRT omits fonts, colors and positioning. Image subtitles, styled tracks and tracks without usable timing may be unavailable. If there is audio, try creating subtitles from speech.
+
+**What to check.** Listen for names, numbers and negatives, especially when people speak over each other. **Ask Whisper** offers a second reading of one passage with context. It leaves the line unchanged. **Fast** shows lines that may be hard to read in time. In a long list, **Start here** highlights a subset of uncertain lines. **All** keeps every line. Search for a phrase or click the waveform to jump through a long recording.
+
+**Check against speech** reuses the transcript. Matching that transcript cannot establish its accuracy. Checking an extracted track listens to the audio on the first run. Click **All subtitles** to return to the editor. Downloads include every line regardless of filters or search.
 
 ## Try the six-second sample
 
 ![Drop a recording and an SRT together, or open the sample](start.png)
 
-Click **Try a sample**. Click a black time button to hear the line, or an underlined word to hear just that word.
+Choose **Check subtitles → Try a sample**. Click a black time button to hear the line, or an underlined word to hear just that word.
 
 ![The sample report shows a line that appears early, a missing phrase and a changed word](example.png)
 
@@ -34,7 +55,7 @@ Click **Apply** after each edit. Choose **Check my edits**. You should see **Aft
 
 ## Check your own recording
 
-1. Drop a video or audio file and its UTF-8 SRT onto the page. Choose English or Russian **speech**, then **Check video**. A file with multiple audio tracks offers a track selector. If the two sides of a stereo recording carry different voices, open **Settings** and pick the left or right channel.
+1. Choose **Check subtitles**. Drop a video or audio file and its UTF-8 SRT onto the page. Choose English or Russian **speech**, then **Check video** or **Check audio**. A file with multiple audio tracks offers a track selector. If the two sides of a stereo recording carry different voices, open **Settings** and pick the left or right channel.
 2. Open **Key differences → Play in order**. Cueproof skips reviewed passages and stops for edits. Press **Pause** or **Esc** to stop, then **Resume** to replay the current clip. For a single passage, choose **Clip** or click the time for the full line. With a clip selected, use **↑** and **↓** for adjacent clips and **Enter** to replay. Playback never marks a line as reviewed.
 3. Listen to the line. If in doubt, choose **Check again**. To focus on amounts and negatives, filter the report before using **Check again with Whisper**. Completed second checks survive cancellation in the same session. Choose **Key differences heard twice** for important passages where the two models heard the same wording. The complete list still includes smaller disagreements and uncertain results. Two models can make the same mistake.
 4. Edit or add a line. Use **Check my edits** to check the draft without listening to the entire file again. **Save new SRT** downloads a separate file. You can undo edits until you clear the page. Save before closing the tab.
@@ -49,7 +70,7 @@ The test combined 1,842 English speech recordings with a generated picture in a 
 
 A consistent offset across the recording can be corrected in one step. Check the beginning and end before saving. If an offset would move captions outside the recording, the app leaves them in place.
 
-For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). The speech review described here is a separate **0.4.0-dev** preview.
+For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Use **Desktop 0.4.0** to create or check subtitles from a recording.
 
 ## Check the wording
 
@@ -97,7 +118,7 @@ For one line, choose **Ask a model** next to it. The service receives the select
 
 - The local recognizer listens to the audio. It cannot read words in the picture. Use captions in the same language. Translations, condensed dialogue, names, accents, music, overlapping speakers and clipped words can cause false matches or unnecessary warnings. Even two recognizers can make the same mistake. Listen before accepting a change.
 - Timing is an estimate. A speaker's first and last sounds can land between word timestamps. The initial tolerance is 500 ms. Shorter settings increase warnings.
-- Check a supported local media file in an up-to-date browser. Chrome on macOS has the widest test coverage here. Container, audio codec and picture playback are separate capabilities. A time button can play an audio excerpt when the picture is unavailable. AC-3, E-AC-3 and DTS have bundled decoders. For FLAC use a current browser. An older WebKit build advertised support but could not decode the test file. Encrypted media and arbitrary codec combinations are outside this preview.
+- Check a supported local media file in an up-to-date browser. Chrome on macOS has the widest test coverage here. Container, audio codec and picture playback are separate capabilities. A time button can play an audio excerpt when the picture is unavailable. AC-3, E-AC-3 and DTS have bundled decoders. For FLAC use a current browser. An older WebKit build advertised support but could not decode the test file. Encrypted media and some codec combinations are unsupported.
 - Speech review reads media in pieces. Video size has no fixed byte limit in Cueproof. The transcript and report still grow with the number of words. One audio track at a time, constant sample rate 8–192 kHz, up to 32 MiB of UTF-8 SRT, 250,000 cues and 600,000 comparison tokens per stream. Available memory and browser limits still apply.
 - Keep the app folder together. The browser sends short mono samples to the local engine. Speech recognition stays on your computer. Optional external text review sends selected subtitles and transcript readings to the chosen service. A local server can forward them elsewhere. API keys and suggestions last only for this tab. Sign out of the browser connection in the model settings. Its device registration is kept for your next sign-in. The CLI connection uses the separate session managed by Codex. The server listens on IPv4 loopback only. Closing the last tab normally stops it within seconds. A headless client without a browser lease expires after 30 minutes of inactivity following recognition.
 
@@ -105,8 +126,8 @@ For one line, choose **Ask a model** next to it. The service receives the select
 | --- | --- |
 | macOS arm64 | Apple Silicon, macOS 14 or newer. Local ad hoc signature, no Apple notarization. |
 | Windows x64 | Windows 10 or 11, extract the ZIP, then open Cueproof.exe. No publisher signature. The fast runtime can need Microsoft's Visual C++ runtime. |
-| Linux x64 / arm64 | Desktop Linux with glibc, a modern browser and xdg-open. Extract the tar.gz with executable permissions preserved. No distribution signature. |
+| Linux x64 / arm64 | Desktop Linux with glibc, a modern browser and xdg-open. Tested on Ubuntu 24.04. Extract the tar.gz with executable permissions preserved. No distribution signature. |
 
 If the fast runtime cannot load, the bundled Whisper model takes over. Expect slower checks, approximate timing, no whole-track correction and no independent second listen. Operating systems may warn about software without a verified publisher. Only run a build whose origin you trust.
 
-[See the four download and launch checks](https://github.com/t3chn/cueproof/actions/runs/52567052116) · [Build and test locally](BUILD.md) · [Speech samples and attribution](examples/README.md) · [Measurements and limits](../research/2026-12-28-desktop-quality.md)
+[See the four download and launch checks](https://github.com/t3chn/cueproof/actions/workflows/desktop-downloads.yml) · [Build and test locally](BUILD.md) · [Speech samples and attribution](examples/README.md) · [Measurements and limits](../research/2026-12-28-desktop-quality.md)

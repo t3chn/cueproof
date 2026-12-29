@@ -1,0 +1,7 @@
+1
+00:00:00,050 --> 00:00:01,410
+When you call someone
+
+2
+00:00:04,360 --> 00:00:06,120
+you are using a radio.

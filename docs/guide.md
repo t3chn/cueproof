@@ -4,7 +4,7 @@
 
 ## Command-line tools
 
-Download the archive matching your system from [Releases](https://github.com/t3chn/cueproof/releases/latest). Choose aarch64-apple-darwin for Apple Silicon, x86_64-apple-darwin for Intel Mac, x86_64-pc-windows-msvc for Windows or x86_64-unknown-linux-gnu for Linux with glibc. CLI executables have no publisher signatures or Apple notarization. After extraction run this in the archive folder (use .\cueproof.exe in PowerShell).
+Download the archive matching your system from [CLI v0.3.1](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Choose aarch64-apple-darwin for Apple Silicon, x86_64-apple-darwin for Intel Mac, x86_64-pc-windows-msvc for Windows or x86_64-unknown-linux-gnu for Linux with glibc. CLI executables have no publisher signatures or Apple notarization. After extraction run this in the archive folder (use .\cueproof.exe in PowerShell).
 
 ```sh
 ./cueproof --human examples/reference.srt examples/shifted.srt > report.jsonl
@@ -52,7 +52,7 @@ Text uses Unicode NFC and collapses whitespace. Line and cue breaks count as spa
 
 ## Verify a download
 
-Compare the file hash with its line in [SHA256SUMS](https://github.com/t3chn/cueproof/releases/latest/download/SHA256SUMS). Replace FILE with the downloaded file path. Use `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. This checks integrity only.
+Compare the file hash with its line in [CLI v0.3.1 checksums](https://github.com/t3chn/cueproof/releases/download/v0.3.1/SHA256SUMS). Replace FILE with the downloaded file path. Use `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. This checks integrity only.
 
 ## Build and contribute
 

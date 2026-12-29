@@ -4,7 +4,7 @@ on:
 permissions:
   contents: read
 jobs:
-  preview:
+  desktop:
     strategy:
       fail-fast: false
       matrix:
@@ -39,11 +39,12 @@ jobs:
           root="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/desktop-v$version"
           out=target/desktop/downloaded
           mkdir -p "$out"
-          for file in SHA256SUMS "Cueproof-$version-$ARCHIVE"; do
+          for file in SHA256SUMS Cueproof-Duel.html "Cueproof-$version-$ARCHIVE"; do
             curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
               --connect-timeout 20 --max-time 300 --retry 2 -o "$out/$file" "$root/$file"
           done
           python -B scripts/test_desktop_download.py "$out" --checksums-only
+          python -B landing/build.py --output "$out/Cueproof-Duel.html" --check
       - name: Prepare the browser test
         shell: bash
         env:
@@ -59,3 +60,5 @@ jobs:
           fi
       - name: Verify checksums, launch Desktop, listen, fix and re-open both sample files
         run: python -B scripts/test_desktop_download.py target/desktop/downloaded
+      - name: Play both languages and verify voice samples, download links and exported files
+        run: node landing/check.cjs target/desktop/downloaded/Cueproof-Duel.html

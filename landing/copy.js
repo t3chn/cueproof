@@ -1,0 +1,120 @@
+const copy = {
+  en: {
+    title: 'Ear vs Subs', get: 'Get Cueproof', ear: 'EAR', subs: 'SUBS', start: 'Ring the bell',
+    warmup: 'Sound check', invite: 'Three rounds. Two subtitles.\nWhich one matches the voice?',
+    rival: n => 'A friend scored ' + n + '/3. Can you beat that?',
+    headphones: 'Sound on. Headphones optional.', hear: 'Play again', next: 'Next round', last: 'See score',
+    round: n => 'Round ' + n + ' of 3', hit: 'Point to you!', miss: 'Point to the subs!',
+    right: 'Correct subtitle', retry: 'Check your sound and press play again.',
+    rounds: [
+      {file: 'dust', q: 'What’s on the Moon?', a: ['Rocks and dust.', 'Rocks and ducks.'], answer: 0,
+       pair: ['ducks', 'dust'], detail: 'Dust. The ducks are still waiting for liftoff.'},
+      {file: 'treasure', q: 'Is there treasure?', a: ['It is a treasure map.', 'It is not a treasure map.'], answer: 1,
+       pair: ['is', 'is not'], detail: 'One missing “not” and a pirate buys a ship.'},
+      {file: 'clock', q: 'When was the fire out?', a: ['By 11:35 p.m.', 'By 11:25 p.m.'], answer: 0,
+       pair: ['11:25', '11:35'], detail: 'Eleven thirty-five. Ten minutes went up in smoke.'}
+    ],
+    creditsNote: 'Real voices. Wrong answers written for the game.',
+    jump: 'Use my own video', demo: 'Try an example', guide: 'Desktop guide',
+    sources: 'Voices & credits', close: 'Close',
+    caption: 'Subtitles', spoken: 'Recording', replay: 'Replay the recording',
+    awards: ['KO by subtitles.', 'You got one!', 'You win on points!', 'A clean sweep!'],
+    tie: 'You tied!', ahead: 'You beat your friend!', behind: 'Your friend wins this one.',
+    finish: 'Your video is next', direct: 'Your subtitles', purpose: 'Cueproof turns speech into subtitles on your computer. Already have an SRT? Add it with the recording to check for missing lines, changed words and timing slips.',
+    change: 'Other systems', mobile: 'Cueproof runs on a computer. Send yourself the guide with the download links.',
+    send: 'Share the guide', copied: 'Link copied.', manual: 'Choose a computer', pick: 'Which computer?',
+    blocked: 'Mac won’t open it?', sample: 'Try the example here first',
+    safety: 'Only open software you trust.', apple: 'Read Apple’s advice',
+    task: 'What do you have?', create: 'Just a recording', check: 'I have subtitles',
+    path: {
+      create: [
+        'Choose *Create subtitles*. Drop in your video or audio, pick the spoken language and click *Create subtitles*.',
+        'Listen to the lines, edit the text and choose *Download SRT*. The file includes the timing.'
+      ],
+      check: [
+        'Choose *Check subtitles*. Drop in the recording and its .srt file. Pick the language and click *Check video* or *Check audio*.',
+        'Play a flagged line, apply your edits and choose *Save new SRT*. Your original stays intact.'
+      ]
+    },
+    open: 'Extract the whole folder on your computer and open Cueproof. It opens a local browser tab.',
+    launch: 'A local browser tab opens.', mac: 'Unzip and double-click *Cueproof.app*.',
+    win: 'Choose *Extract all*, then open *Cueproof.exe* in the new folder.',
+    linux: 'Extract the entire archive and run *Cueproof* in the new folder.',
+    download: 'Download for ', requested: 'If the download starts, wait for it to finish before opening the archive.',
+    free: 'Free · No installer', unit: 'MB', macSpec: 'macOS 14+ · M1 or later',
+    macWarning: 'No developer signature or Apple notarization. macOS may block it.',
+    winWarning: 'Unsigned. Windows may show a security warning.',
+    linuxWarning: 'Requires a desktop, glibc and xdg-open. Built on Ubuntu 24.04. Keep execute permissions.',
+    intel: 'There is no Desktop build for Intel Macs.', arm: 'The Windows build is for Intel and AMD x64.',
+    bits: 'A 64-bit computer is required.', rematch: 'Rematch', play: 'Play Ear vs Subs',
+    resume: 'Resume game', back: 'Back to game', home: 'Start over',
+    challenge: 'Challenge a friend', saved: 'Send the saved HTML file to a friend. Your score is in it.',
+    card: 'Score card', cardFooter: 'Can you beat my score?', error: 'Could not save the file. Try another browser.',
+    playSample: 'Play the recording', example: 'Did they say “radio”?',
+    before: 'These subtitles start early, skip a phrase and get the last word wrong. Play the clip, then see the edits.',
+    after: 'The first line now starts with the voice. The missing phrase is back, and “radio” became “satellite”.',
+    fix: 'Show the edits', undo: 'Show original', saveSample: 'Recording · WAV', saveBefore: 'Original SRT',
+    saveAfter: 'Corrected SRT', exampleNote: 'This is a prepared example. In Desktop, choose Check subtitles → Try a sample to review the same recording yourself.',
+    voice: 'Short English and Russian readings. Excerpts trimmed, normalized and faded at the edges. The game’s wrong answers are fictional.',
+    recordings: 'Source recordings', license: 'Cueproof is open source under the MIT license. Typefaces are embedded under the SIL Open Font License.'
+  },
+  ru: {
+    title: 'Ухо против титров', get: 'Скачать Cueproof', ear: 'УХО', subs: 'ТИТРЫ', start: 'В бой',
+    warmup: 'Бой на слух', invite: 'Три раунда. Две версии субтитров.\nКакая совпадает с голосом?',
+    rival: n => 'У друга ' + n + ' из 3. Побьёте его счёт?',
+    headphones: 'Включите звук. Наушники по желанию.', hear: 'Ещё раз', next: 'Дальше', last: 'Итоги',
+    round: n => 'Раунд ' + n + ' из 3', hit: 'Очко вам!', miss: 'Очко титрам!',
+    right: 'Верный ответ', retry: 'Проверьте звук и включите запись ещё раз.',
+    rounds: [
+      {file: 'orbit', q: 'Что сказали?', a: ['Вы используете супчик.', 'Вы используете спутник.'], answer: 1,
+       pair: ['супчик', 'спутник'], detail: 'На орбите спутник. Супчик остался на Земле.'},
+      {file: 'speech', q: 'Какое последнее слово?', a: ['…болтовнёй и глупостью.', '…болтовнёй и грубостью.'], answer: 0,
+       pair: ['грубостью', 'глупостью'], detail: 'Слышно «глупостью». Одно обвинение подменили другим.'},
+      {file: 'time', q: 'Во сколько?', a: ['Потушили пожар к 23:25.', 'Потушили пожар к 23:35.'], answer: 1,
+       pair: ['23:25', '23:35'], detail: 'Двадцать три тридцать пять. У титров сгорели десять минут.'}
+    ],
+    creditsNote: 'Голоса настоящие. Подмены придуманы для игры.',
+    jump: 'Перейти к своему видео', demo: 'Попробовать на примере', guide: 'Инструкция',
+    sources: 'Записи и авторы', close: 'Закрыть',
+    caption: 'В титрах', spoken: 'В записи', replay: 'Послушать запись',
+    awards: ['Титры победили.', 'Одна подмена из трёх.', 'Победа по очкам!', 'Ни одной ошибки!'],
+    tie: 'Ничья с другом!', ahead: 'Вы обошли друга!', behind: 'Друг впереди.',
+    finish: 'Теперь ваш ролик', direct: 'Ваши субтитры', purpose: 'Cueproof слушает видео или аудио на вашем компьютере и создаёт субтитры. Добавьте готовый SRT, чтобы проверить слова, найти пропуски и сдвиги по времени.',
+    change: 'Другая система', mobile: 'Cueproof работает на компьютере. Отправьте себе инструкцию со ссылками на скачивание.',
+    send: 'Поделиться ссылкой', copied: 'Ссылка скопирована.', manual: 'Выбрать компьютер', pick: 'Какой у вас компьютер?',
+    blocked: 'Mac не открывает программу?', sample: 'Попробовать здесь без установки',
+    safety: 'Открывайте только те файлы, которым доверяете.', apple: 'Что означает предупреждение Apple',
+    task: 'Что у вас есть?', create: 'Только запись', check: 'Есть субтитры',
+    path: {
+      create: [
+        'Выберите *«Создать субтитры»*. Добавьте видео или аудио, укажите язык речи и нажмите *«Создать субтитры»*.',
+        'Прослушайте реплики, исправьте текст и нажмите *«Скачать SRT»*. Время каждой фразы уже внутри.'
+      ],
+      check: [
+        'Выберите *«Проверить субтитры»*. Добавьте запись и файл .srt, укажите язык и нажмите *«Проверить видео»* или *«Проверить звук»*.',
+        'Послушайте отмеченные фразы, внесите правки и нажмите *«Скачать новый SRT»*. Оригинал сохранится.'
+      ]
+    },
+    open: 'Распакуйте архив на компьютере и запустите Cueproof. Откроется локальная вкладка в браузере.',
+    launch: 'Откроется вкладка в браузере.', mac: 'Распакуйте ZIP и дважды щёлкните *Cueproof.app*.',
+    win: 'Нажмите *«Извлечь всё»* и запустите *Cueproof.exe* из новой папки.',
+    linux: 'Распакуйте архив целиком и запустите *Cueproof* в новой папке.',
+    download: 'Скачать для ', requested: 'Если загрузка началась, дождитесь её окончания и распакуйте архив.',
+    free: 'Бесплатно · Без установки', unit: 'МБ', macSpec: 'macOS 14+ · M1 и новее',
+    macWarning: 'Нет подписи издателя и проверки Apple. macOS может заблокировать запуск.',
+    winWarning: 'Нет подписи издателя. Windows может показать предупреждение.',
+    linuxWarning: 'Нужны рабочий стол, glibc и xdg-open. Сборка на Ubuntu 24.04. Сохраните право запуска.',
+    intel: 'Для Mac с процессором Intel сборки пока нет.', arm: 'Сборка Windows рассчитана на Intel и AMD x64.',
+    bits: 'Нужен 64-разрядный компьютер.', rematch: 'Реванш', play: 'Сыграть в «Ухо против титров»',
+    resume: 'Продолжить игру', back: 'К игре', home: 'К началу',
+    challenge: 'Игра для друга', saved: 'Передайте другу сохранённый HTML. Ваш счёт уже внутри.',
+    card: 'Карточка счёта', cardFooter: 'Побьёте мой счёт?', error: 'Не удалось сохранить файл. Попробуйте другой браузер.',
+    playSample: 'Послушать запись', example: 'Точно «компас»?',
+    before: 'Первая строка спешит, вторая пропала, а в последней подменили слово. Послушайте запись и посмотрите, что изменится после правки.',
+    after: 'Первая строка начинается вместе с голосом. Вернулась фраза про тысячи миль. Вместо «компаса» теперь «спутник».',
+    fix: 'Показать правки', undo: 'Вернуть оригинал', saveSample: 'Запись · WAV', saveBefore: 'Исходный SRT',
+    saveAfter: 'Исправленный SRT', exampleNote: 'Это готовый пример. Чтобы проверить запись самостоятельно, в Cueproof выберите «Проверить субтитры» → «Открыть пример».',
+    voice: 'Отрывки русских и английских записей. Выровняли громкость и смягчили звук на стыках. Неверные ответы придуманы для игры.',
+    recordings: 'Исходные записи', license: 'Код Cueproof доступен по лицензии MIT. Шрифты распространяются по лицензии SIL Open Font License.'
+  }
+};

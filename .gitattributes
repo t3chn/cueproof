@@ -4,6 +4,12 @@ research/*.json text eol=lf
 *.sh text eol=lf
 desktop/releases/*.sha256 text eol=lf
 desktop/tests/fixtures/*.srt text eol=lf
+landing/assets/*.srt text eol=lf
+landing/assets/*.txt text eol=lf
+landing/assets/*.woff2 binary
+landing/*.html text eol=lf
+landing/*.js text eol=lf
+landing/*.css text eol=lf
 *.wav binary
 *.webm binary
 *.mp4 binary

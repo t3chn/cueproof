@@ -1,0 +1,163 @@
+/* The post-game spread doubles as the direct desktop download screen. */
+body[data-view=fight] .why::before{content:none}
+body[data-view=fight] .why span{display:inline}
+body[data-view=fight] .why:hover svg{translate:0 2px}
+#goBack,#endBar,#endBar button,#shareGame,.getRow,#platformButtons,#rehear,.numbers{display:flex;align-items:center}
+#goBack,#endBar button{font-size:15px;line-height:1.2;gap:8px;padding:10px 0;min-height:44px}
+#goBack svg{transform:rotate(180deg)}
+#goBack:hover,#endBar button:hover:hover{text-decoration:underline}
+.fight.done{padding-top:calc(var(--head) + 12px)}
+#result{display:grid;flex:1;width:100%;max-width:1460px;margin:auto;grid-template-columns:minmax(0, .96fr) minmax(0, 1.14fr);align-items:center;gap:clamp(38px,6.2vw,120px);padding:0 0 30px}
+.finalArt{display:grid;justify-items:center;align-content:center;isolation:isolate;position:relative;padding:24px 0}
+.ticket{position:absolute;top:0;left:4%;z-index:2;transform:rotate(-7deg);letter-spacing:.005em;background:#fff6de;color:var(--ink);padding:11px 20px 10px;border:3px solid var(--ink);box-shadow:5px 6px var(--ink);text-align:center}
+.numbers{gap:14px;justify-content:center;font:700 clamp(16px,1.46vw,25px)/1 Oswald,sans-serif;text-transform:uppercase}
+#finalScore{margin:0;font-size:clamp(30px,3.1vw,54px);line-height:1.04;letter-spacing:-.04em}
+#award{border-top:2px solid var(--ink);margin-top:7px;padding-top:5px;font-size:14px}
+#boutCopy{font-size:13px;color:#1631cd}
+.lastBell{width:100%;max-width:min(54svh,558px);aspect-ratio:1;position:relative;isolation:isolate}
+#winner{display:block;width:100%;height:100%;object-fit:contain;transform:rotate(6deg);filter:drop-shadow(6px 8px #30140018)}
+#rehear{justify-content:center;position:relative;z-index:2;transform:rotate(-3deg);background:var(--ink);color:#fff8dd;padding:14px clamp(16px,1.8vw,28px);gap:clamp(14px,1.8vw,28px);margin:-6% auto 0;box-shadow:4px 5px #1733cb;max-width:100%;text-align:left;transition:translate .18s}
+#rehear:hover{translate:0 -4px}
+#rehear:focus-visible{outline-offset:7px}
+#rehear>svg{color:#fff8dd;font-size:20px}
+.hearIcon{display:grid;place-items:center;background:#ffdf18;color:var(--ink);width:43px;height:43px;border-radius:50%}
+.hearIcon svg{width:21px;height:21px}
+#rehear[aria-pressed=true] .hearIcon{background:#fff5df}
+.pair{display:grid;gap:5px;line-height:1.05;font-size:clamp(19px,1.69vw,28px)}
+.pair small{color:#fff5df;font:700 13px/1.14 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.pair del{text-decoration:line-through 3px #ff6045}
+.pair b{font-weight:500;color:#ffdf18}
+.handoff{width:100%;max-width:661px}
+.handoff #finishTitle{color:var(--ink);font:900 clamp(41px,min(4.76vw,7.7svh),82px)/.99 Unbounded,sans-serif;letter-spacing:-.031em;margin:0 0 17px -3px;text-wrap:balance;outline:0}
+#finishTitle span{color:#1731d0}
+#purpose{font-size:clamp(17px,1.4vw,22px);letter-spacing:-.012em;max-width:31em;line-height:1.39;text-wrap:pretty}
+.getRow{gap:24px;flex-wrap:wrap}
+#installer{margin:24px 0 0}
+#installer .punch{margin:0;text-decoration:none;display:inline-flex;align-items:center;gap:13px;text-transform:none;font-size:clamp(15px,1.21vw,20px);letter-spacing:-.004em;padding:13px 24px;min-height:60px}
+#installer .punch svg{width:24px;height:24px}
+.switchSystem{font-size:14px;padding:13px 0;text-underline-offset:4px;text-decoration:underline}
+.switchSystem:hover,.inlineAction:hover{text-decoration:none}
+#size,#notice,#downloadStatus,#compatibility,#copyFallback{font-size:13px;line-height:1.45;max-width:100%;margin:14px 0 0;letter-spacing:.001em;color:#3d3106}
+#notice{font-size:13px;max-width:45em;margin:4px 0 0}
+#macHelp{font-size:14px;line-height:1.4;margin:7px 0 0;max-width:42em}
+#macHelp summary{cursor:pointer;font-weight:700;width:fit-content}
+#macHelp p{margin:8px 0 0}
+#macHelp a{color:inherit;text-decoration:underline}
+#downloadStatus{font-size:14px;font-weight:bold;margin-top:9px}
+#downloadStatus:empty{display:none}
+#systems{margin-top:19px}
+#pickSystem{display:block;font-size:16px;margin-bottom:10px}
+#platformButtons{gap:8px;flex-wrap:wrap}
+#platformButtons button{font-size:14px;min-height:43px;line-height:1.15;border:2px solid;padding:6px 13px}
+#platformButtons button:hover,#platformButtons button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff8dd}
+#steps{margin:19px 0 0;list-style:none;counter-reset:walk;padding:18px 0 0;border-top:2px solid var(--ink);display:grid;gap:13px}
+#steps li{display:flex;align-items:flex-start;gap:13px;counter-increment:walk;font-size:clamp(15px,1.11vw,18px);line-height:1.42;letter-spacing:-.005em;text-wrap:pretty}
+#steps b,.inlineAction,#purpose b{font-weight:750}
+#steps li::before{content:counter(walk);background:var(--ink);color:#ffdf18;flex:none;display:grid;place-items:center;width:24px;height:24px;line-height:1;border-radius:50%;font:700 15px Oswald,sans-serif}
+#steps.requested li:first-child::before{color:#fff;background:#1631cd}
+.inlineAction{text-decoration:underline;text-underline-offset:3px}
+#endBar{border-top:2px solid var(--ink);justify-content:space-between;gap:16px;padding:10px 0 12px;min-height:66px}
+#shareGame{gap:28px}
+#endBar svg{width:18px;height:18px}
+#mobileLink p{font-size:16px;line-height:1.38;margin:0 0 16px;text-align:left}
+#mobileLink button{display:flex;align-items:center;justify-content:center}
+#copyFallback{display:block}
+#linkStatus:not(:empty){font-size:14px;line-height:1.4;margin-top:12px;padding-left:12px;border-left:3px solid #1731d0;color:#241d0d}
+#linkStatus:empty{display:none}
+@media(max-width:1140px){
+ #result{gap:4vw;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+ #installer .punch{padding:11px 17px;gap:9px;min-height:54px}
+ .getRow{gap:19px}
+ #rehear{gap:14px;padding:14px 17px}
+ #rehear>svg{width:20px}
+ .hearIcon{width:37px;height:37px}
+ .ticket{left:-1%}
+}
+@media(max-height:780px) and (min-width:861px){
+ .fight.done{padding-top:var(--head)}
+ #result{padding-bottom:20px}
+ .handoff #finishTitle{font-size:clamp(42px,6.8svh,56px);margin-bottom:13px}
+ #purpose{font-size:17px}
+ #installer{margin-top:17px}
+ #size,#notice{margin-top:11px}
+ #steps{gap:10px;margin-top:15px;padding-top:14px}
+ #steps li{font-size:15px}
+ #endBar{min-height:52px;padding:4px 0}
+}
+@media(max-width:960px){
+ .getRow{gap:8px 14px}
+ .switchSystem{font-size:13px}
+ #rehear{gap:11px}
+ .pair{font-size:17px}
+}
+@media(max-width:860px){
+ #result{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:17px;max-width:560px;padding:4px 0 24px}
+ .finalArt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}
+ .lastBell{width:27%;flex:none;max-width:140px;left:0}
+ .scored .lastBell{width:112px;order:-1;top:auto}
+ .direct .lastBell{width:100px}
+ .finalArt .lastBell{position:relative}
+ .ticket{border-width:2px;transform:rotate(-4deg);margin:5px 0 0 -12px;position:relative;left:auto;top:auto;white-space:nowrap;padding:8px 11px;box-shadow:3px 3px var(--ink)}
+ .numbers{gap:8px;font-size:14px}
+ #finalScore{font-size:25px}
+ #award{font-size:12px;padding-top:3px;margin-top:5px}
+ #boutCopy{font-size:12px}
+ #rehear{transform:rotate(0);padding:11px;gap:12px;box-shadow:3px 3px #1733cb;margin:0 0 0 auto}
+ #rehear>svg{width:15px}
+ .pair{font-size:16px;gap:4px}
+ .pair small{font-size:11px}
+ .hearIcon{width:32px;height:32px}
+ .hearIcon svg{width:16px;height:16px}
+ .handoff #finishTitle{font-size:clamp(30px,6.9vw,40px);line-height:1.07;margin:10px 0 12px;letter-spacing:-.04em}
+ .handoff #finishTitle br{display:none}
+ #purpose{font-size:17px;margin:0;text-wrap:pretty}
+ #installer{margin-top:17px}
+ #installer .punch{font-size:16px;margin:0;justify-content:center}
+ #installer .switchSystem{min-height:43px;padding:10px 0}
+ #platformButtons button{flex:1 1 42%;min-height:46px}
+ #steps{margin-top:15px;padding-top:15px}
+ #size,#notice{margin:9px 0 0;text-wrap:pretty}
+ #steps li{font-size:15px}
+ #endBar{padding:5px 0 10px}
+ #endBar button{font-size:13px}
+ #shareGame{gap:14px}
+}
+@media(max-width:730px){
+ .duelOnly{--head:66px}
+ .duelOnly header{padding-top:9px}
+ .fight.done{padding-top:calc(var(--head) + 8px)}
+ .why,#goBack{font-size:13px}
+ .finalArt{flex-wrap:wrap;justify-content:center;gap:18px}
+ .lastBell{position:relative;left:auto;width:100px;max-width:28vw}
+ .scored .lastBell{width:99px;top:auto;order:-1}
+ .ticket{margin:0 5% 0 0;transform:rotate(4deg);padding:9px 16px}
+ .numbers{font-size:16px}
+ #finalScore{font-size:31px}
+ #award{font-size:13px}
+ #rehear{gap:16px;margin:auto;padding:10px 20px;width:100%}
+ .pair{font-size:18px}
+ #rehear>svg{width:22px}
+ .direct .finalArt{display:none}
+ .handoff #finishTitle{margin:5px 0 13px;font-size:clamp(24px,6.5vw,39px)}
+ .handoff #finishTitle br{display:none}
+ #installer .punch{font-size:15px;min-height:52px;width:100%}
+ #getRow{gap:4px}
+ #installer .switchSystem{padding:9px 0 3px;min-height:38px}
+ #size,#notice{font-size:12px}
+ #steps li{gap:10px}
+ #steps li::before{width:22px;height:22px;font-size:14px}
+ #endBar{flex-wrap:wrap;gap:0 14px;justify-content:center}
+ #shareGame{gap:19px}
+ #endBar button{font-size:13px}
+}
+@media(max-width:385px){
+ #rehear{padding:11px 9px;gap:10px}
+ .ticket{padding:8px 12px;margin-right:0}
+ .lastBell{max-width:23vw}
+ #finalScore{font-size:25px}
+ .pair{font-size:16px}
+ #installer .punch{font-size:14px}
+ .handoff #finishTitle{font-size:23px}
+ #purpose{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#rehear{transition:none}}

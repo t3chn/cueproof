@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffdf18">
+<meta name="cueproof-duel" content="">
+<title>Cueproof · Ear vs Subs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32'%3E%3Cpath fill='%23151417' d='M5 2h27l-4 12H1zm4 16h27l-4 12H5z'/%3E%3C/svg%3E">
+<style>
+@@FONTS@@
+@@CSS@@
+</style>
+</head>
+<body data-view="fight" class="duelOnly">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="mark" viewBox="0 0 36 32"><path fill="currentColor" d="M5 2h27l-4 12H1zm4 16h27l-4 12H5z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.4q0-2 1.9-.95l13.1 7.5q1.7 1.05 0 2.1l-13.1 7.5Q6 21.6 6 19.6Z" fill="currentColor"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z" fill="currentColor"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="repeatIcon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="m5 19 14-14M6 5h13v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+<header>
+  <button class="brand" data-demo><svg aria-hidden="true"><use href="#mark"/></svg>Cueproof</button>
+  <div id="languages" role="group" aria-label="Language / Язык">
+    <button lang="en" data-lang="en" aria-label="English">EN</button>
+    <button lang="ru" data-lang="ru" aria-label="Русский">RU</button>
+  </div>
+  <button class="why" data-get><span data-i="get"></span><svg aria-hidden="true"><use href="#save"/></svg></button>
+  <button id="goBack" hidden><svg aria-hidden="true"><use href="#arrow"/></svg><span></span></button>
+</header>
+<main>
+<section id="fight" class="screen fight">
+  <div class="fightInner">
+    <div class="fighter">
+      <div class="impact"></div>
+      <img src="@@BOXER@@" alt="" id="boxer">
+      <div class="pass" aria-hidden="true"><span data-i="ear"></span><i>vs</i><span data-i="subs"></span></div>
+    </div>
+    <div class="fightCopy">
+      <div class="score"><span id="round"></span><span id="tally" role="img"><i></i><i></i><i></i></span></div>
+      <div id="lobby">
+        <h1 tabindex="-1"><span data-i="ear"></span> <em>VS</em><br><span data-i="subs"></span></h1>
+        <p id="invite"></p>
+        <button id="start" class="punch"><span data-i="start"></span><svg aria-hidden="true"><use href="#play"/></svg></button>
+        <p class="under" data-i="headphones"></p>
+      </div>
+      <div id="roundBody" hidden>
+        <h2 id="question" tabindex="-1"></h2>
+        <button id="replay" class="replay" aria-pressed="false"><svg aria-hidden="true"><use href="#play"/></svg><span data-i="hear"></span><span class="bars" aria-hidden="true"></span></button>
+        <div id="choices"></div>
+        <p id="verdict" role="status"></p>
+        <button class="punch" hidden id="next"><span></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div id="result" hidden>
+    <div class="finalArt">
+      <div class="ticket">
+        <div class="numbers"><span data-i="ear"></span><b id="finalScore"></b><span data-i="subs"></span></div>
+        <div id="award"></div>
+        <div id="boutCopy" hidden></div>
+      </div>
+      <div class="lastBell" aria-hidden="true">
+        <div class="impact"></div><img id="winner" alt="">
+      </div>
+      <button id="rehear">
+        <span class="hearIcon" aria-hidden="true"><svg><use href="#play"/></svg></span>
+        <span class="pair"><small data-i="caption"></small><del id="captionWord"></del></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <span class="pair"><small data-i="spoken"></small><b id="spokenWord"></b></span>
+      </button>
+    </div>
+    <div class="handoff">
+      <h2 id="finishTitle" tabindex="-1"></h2>
+      <p id="purpose" data-i="purpose"></p>
+      <div id="installer">
+        <div class="getRow" id="getRow" hidden>
+          <a id="download" class="punch" rel="noreferrer"><svg aria-hidden="true"><use href="#save"/></svg><span id="cta"></span></a>
+          <button class="switchSystem" id="changeSystem" aria-controls="systems" aria-expanded="false" data-i="change"></button>
+        </div>
+        <div id="mobileLink" hidden>
+          <p data-i="mobile"></p>
+          <button id="sendLink" class="punch"><svg aria-hidden="true"><use href="#open"/></svg><span data-i="send"></span></button>
+          <div id="linkStatus" role="status"></div>
+          <a id="copyFallback" target="_blank" rel="noreferrer" data-i="guide" hidden></a>
+          <button class="switchSystem" id="phoneChoose" aria-controls="systems" aria-expanded="false" data-i="manual"></button>
+        </div>
+        <div id="systems" role="group" aria-labelledby="pickSystem" hidden>
+          <span id="pickSystem" data-i="pick"></span>
+          <div id="platformButtons"></div>
+          <p id="compatibility" hidden></p>
+        </div>
+        <p id="size"></p>
+        <p id="notice"></p>
+        <details id="macHelp" hidden>
+          <summary data-i="blocked"></summary>
+          <p><button class="inlineAction" data-demo data-i="sample"></button></p>
+          <p><span data-i="safety"></span> <a id="apple" target="_blank" rel="noreferrer" data-i="apple"></a></p>
+        </details>
+      </div>
+      <div class="paths" role="group">
+        <button data-mode="create" data-i="create" aria-controls="steps"></button>
+        <button data-mode="check" data-i="check" aria-controls="steps"></button>
+      </div>
+      <ol id="steps">
+        <li><div id="unpack"></div></li>
+        <li><div id="load"></div></li>
+        <li><div id="edit"></div></li>
+      </ol>
+      <button class="inlineAction sampleLink" data-demo data-i="sample"></button>
+      <div id="downloadStatus" role="status"></div>
+    </div>
+  </div>
+  <div id="endBar" hidden>
+    <button id="restart"><svg aria-hidden="true"><use href="#repeatIcon"/></svg><span></span></button>
+    <div id="shareGame">
+      <button id="challenge"><svg aria-hidden="true"><use href="#save"/></svg><span data-i="challenge"></span></button>
+      <button id="card"><svg aria-hidden="true"><use href="#save"/></svg><span data-i="card"></span></button>
+    </div>
+  </div>
+  <div class="ringFoot">
+    <span data-i="creditsNote"></span>
+    <button data-get><span data-i="jump"></span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+</section>
+</main>
+<footer>
+  <button data-demo data-i="demo"></button>
+  <a class="guideLink" rel="noreferrer" target="_blank" data-i="guide"></a>
+  <button id="sources" data-i="sources"></button>
+</footer>
+<dialog id="info" aria-labelledby="dialogTitle">
+  <div class="details">
+    <button id="close" autofocus><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="dialogTitle"></h2>
+    <section id="example" hidden>
+      <p id="explanation"></p>
+      <div id="sample">
+        <button id="samplePlay"><svg aria-hidden="true"><use href="#play"/></svg><span data-i="playSample"></span><span class="bars" aria-hidden="true"></span></button>
+        <div id="captions"></div>
+      </div>
+      <p id="sampleNote" role="status"></p>
+      <button id="reveal" class="punch"><span data-i="fix"></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div id="resources">
+        <a id="saveSample" data-i="saveSample"></a>
+        <a id="saveBefore" data-i="saveBefore"></a>
+        <a id="saveAfter" data-i="saveAfter" hidden></a>
+      </div>
+      <p class="fine" data-i="exampleNote"></p>
+      <button class="inlineAction" data-get data-i="get"></button>
+    </section>
+    <section id="credits" hidden>
+      <p data-i="voice"></p>
+      <p class="fine">Conneau et al. (2022) · <a href="https://huggingface.co/datasets/google/fleurs/tree/70bb2e84b976b7e960aa89f1c648e09c59f894dd" rel="noreferrer" target="_blank">Google FLEURS</a> / FLORES-101 · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a></p>
+      <details><summary data-i="recordings"></summary><pre>@@CREDITS@@</pre></details>
+      <p data-i="license"></p>
+      <details><summary>Golos Text · Oswald · Unbounded (OFL)</summary><pre>@@LICENSES@@</pre></details>
+    </section>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Cueproof Desktop · <a href="@@RELEASE@@">Downloads / Скачать</a></noscript>
+<script>
+'use strict';
+const desktop = @@DESKTOP@@;
+const sound = @@SOUND@@;
+const examples = @@EXAMPLES@@;
+@@SCRIPTS@@
+</script>
+</body>
+</html>
