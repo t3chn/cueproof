@@ -2,3 +2,8 @@
 research/*.json text eol=lf
 # These shell scripts also run on Unix when staged from another host.
 *.sh text eol=lf
+desktop/releases/*.sha256 text eol=lf
+desktop/tests/fixtures/*.srt text eol=lf
+*.wav binary
+*.webm binary
+*.mp4 binary

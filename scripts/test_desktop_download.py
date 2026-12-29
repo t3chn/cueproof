@@ -67,13 +67,17 @@ def main():
     base.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='preview-', dir=base) as folder:
         exe = unpack(archive, Path(folder)/'package')
-        result = subprocess.run([exe, '--version'], capture_output=True, check=True, timeout=30)
-        if result.stdout.strip() != f'Cueproof Desktop {version}'.encode():
-            raise ValueError('Unexpected desktop executable version')
-        print(result.stdout.decode().strip(), flush=True)
-        # Avoid interpreting Russian test data through the Windows console code page.
-        env = {**os.environ, 'PYTHONUTF8': '1'}
-        subprocess.run(['node', 'desktop/tests/walkthrough.cjs', exe], env=env,
+        exercise(exe, version, Path(folder))
+
+
+def exercise(exe, version, output):
+    result = subprocess.run([exe, '--version'], capture_output=True, check=True, timeout=30)
+    if result.stdout.strip() != f'Cueproof Desktop {version}'.encode():
+        raise ValueError('Unexpected desktop executable version')
+    print(result.stdout.decode().strip(), flush=True)
+    env = {**os.environ, 'PYTHONUTF8': '1', 'CUEPROOF_QA_DIR': str(output)}
+    for test in ('release.cjs', 'walkthrough.cjs'):
+        subprocess.run(['node', 'desktop/tests/' + test, exe], env=env,
                        check=True, timeout=300)
 
 

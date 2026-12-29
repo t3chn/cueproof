@@ -1,6 +1,7 @@
 """LaunchServices smoke check. The local session key never leaves a private directory."""
 from http.client import HTTPConnection
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ with tempfile.TemporaryDirectory(dir='target/desktop') as tmp:
     stdout.touch(0o600)
     stderr.touch(0o600)
     process = subprocess.Popen(['/usr/bin/open', '-W', '-n', '-g', '--stdout', stdout, '--stderr', stderr,
-                                Path(sys.argv[1] if len(sys.argv)>1 else 'dist/Cueproof.app').resolve(), '--args', '--listen'])
+                                Path(sys.argv[1] if len(sys.argv)>1 else os.environ.get('CUEPROOF_VERIFIED_APP', 'dist/Cueproof.app')).resolve(), '--args', '--listen'])
     for _ in range(160):
         if stdout.stat().st_size or process.poll() is not None:
             break

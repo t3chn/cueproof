@@ -1,20 +1,40 @@
 """Extract and inspect the local desktop archives. Never launch foreign executables."""
+from contextlib import nullcontext
 from pathlib import Path
 import argparse
 import hashlib
 import json
+import os
 import plistlib
 import struct
+import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 
 sys.dont_write_bytecode = True
 from desktop_assets import MANIFEST, PREP_SHA, RUNTIMES, require, sha256
 from desktop_package import VERSION
 
-root = Path('dist')
-dest = Path('target/desktop/checked')
+OUTPUT = Path('dist')
+PLATFORMS = tuple(sorted(k[4:-4] for k in MANIFEST if k.startswith('ort-')))
+NAMES = {f'Cueproof-{VERSION}-{key}'+('.tar.gz' if key.startswith('linux-') else '.zip'): key
+         for key in PLATFORMS}
+
+
+def verify_ui(resources):
+    modules = {
+        'index.html': ('connectors.js', 'text-review.js', 'listening.js', 'text-weights.js',
+                       'pickers.js', 'studio.js', 'studio.css', 'video.js', 'video.html', 'draft-edit.js'),
+        'decode.js': ('embedded.js', 'decode.js'),
+        'review.js': ('alignment.js', 'subtitles.js', 'review.js'),
+    }
+    for asset, sources in modules.items():
+        compiled = (resources / asset).read_text(encoding='utf8')
+        for name in sources:
+            if (Path('gui') / name).read_text(encoding='utf8') not in compiled:
+                raise ValueError(f'{asset} is missing the current {name}')
 
 
 def verify_arch(exe, platform):
@@ -42,10 +62,10 @@ def verify_arch(exe, platform):
         raise ValueError(platform)
 
 
-def verify(name, checksum):
+def verify(root, dest, name, checksum):
     package = root / name
     assert sha256(package) == checksum
-    platform = name.removeprefix('Cueproof-'+VERSION+'-').removesuffix('.zip').removesuffix('.tar.gz')
+    platform = NAMES[name]
     mac = platform.startswith('macos-')
     folder = dest / platform
     folder.mkdir(parents=True, exist_ok=False)
@@ -83,27 +103,71 @@ def verify(name, checksum):
     assert (resources/'licenses/rust.txt').stat().st_size > 1000
     assert sha256(resources/'licenses/samples.md') == sha256(Path('desktop/examples/README.md'))
     assert sha256(resources/'licenses/text-models.md') == sha256(Path('desktop/TEXT-MODELS.md'))
-    for module in ('connectors.js', 'text-review.js', 'listening.js', 'text-weights.js', 'pickers.js', 'studio.js', 'studio.css'):
-        assert (Path('gui')/module).read_bytes() in (resources/'index.html').read_bytes()
+    verify_ui(resources)
     start = (resources if mac else app) / 'START.txt'
     assert sha256(start) == sha256(Path('desktop/START.txt'))
     assert b'/Users/' not in (resources/'licenses/rust.txt').read_bytes()
     assert not any(p.name == '.github-account' for p in app.rglob('*'))
-    print(json.dumps(dict(name=name, bytes=package.stat().st_size, sha256=checksum,
-                          executable=sha256(exe), files=sum(f.is_file() for f in app.rglob('*')))), flush=True)
+    result = dict(name=name, bytes=package.stat().st_size, sha256=checksum,
+                  executable=sha256(exe), files=sum(f.is_file() for f in app.rglob('*')))
+    return result, app, exe
+
+
+def run(args):
+    root = args.source
+    packages = {}
+    seen = set()
+    for line in (root/'SHA256SUMS').read_text(encoding='utf8').splitlines():
+        digest, name = line.split('  ', 1)
+        if name not in NAMES or name in seen:
+            raise ValueError('Unexpected package in SHA256SUMS')
+        seen.add(name)
+        if not args.platform or args.platform == NAMES[name]:
+            packages[name] = digest
+    if not packages:
+        raise ValueError('No matching package')
+    stage = Path(os.environ.get('PRAXIS_SCRATCH', 'target/desktop'))
+    if args.receipt:
+        receipt = args.receipt.resolve()
+        if 'PRAXIS_SCRATCH' in os.environ and receipt.is_relative_to(stage.resolve()):
+            raise ValueError('The receipt must be outside the temporary stage')
+        if receipt.exists():
+            raise FileExistsError(receipt)
+    results = []
+    for name, digest in packages.items():
+        # Named destinations are caller-owned. Only the private default
+        # extraction is removed after its final synchronous reader exits.
+        if args.destination is None:
+            stage.mkdir(parents=True, exist_ok=True)
+            work = tempfile.TemporaryDirectory(prefix='verify-', dir=stage)
+        else:
+            work = nullcontext(args.destination)
+        with work as path:
+            result, app, exe = verify(root, Path(path), name, digest)
+            if args.then:
+                env = dict(os.environ, CUEPROOF_VERIFIED_APP=str(app.resolve()),
+                           CUEPROOF_VERIFIED_EXE=str(exe.resolve()), CUEPROOF_PLATFORM=NAMES[name])
+                subprocess.run(args.then, env=env, check=True)
+        results.append(result)
+        print(json.dumps(result), flush=True)
+    if args.receipt:
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        with receipt.open('x', encoding='utf8') as out:
+            json.dump(results, out, indent=2)
+            out.write('\n')
 
 
 if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Run with Python assertions enabled')
-    parser = argparse.ArgumentParser()
-    parser.add_argument('destination', type=Path, nargs='?', default=dest)
-    parser.add_argument('--source', type=Path, default=root)
-    args = parser.parse_args()
-    root, dest = args.source, args.destination
-    entries = (root/'SHA256SUMS').read_text().splitlines()
-    assert entries
-    for line in entries:
-        digest, filename = line.split('  ', 1)
-        assert filename == Path(filename).name
-        verify(filename, digest)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('destination', type=Path, nargs='?',
+                        help='Keep extracted packages in this directory instead of automatic cleanup')
+    parser.add_argument('--source', type=Path, default=OUTPUT)
+    parser.add_argument('--platform', choices=PLATFORMS)
+    parser.add_argument('--receipt', type=Path, help='Write a new verification record after success')
+    parser.add_argument('--then', nargs=argparse.REMAINDER, help='Run a synchronous check for each package')
+    options = parser.parse_args()
+    if options.then == []:
+        parser.error('--then requires a command')
+    run(options)

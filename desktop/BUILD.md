@@ -4,9 +4,20 @@ The app is a local Rust executable with a browser interface. The browser reads a
 
 These instructions are for maintainers. To use the app, [open an extracted build](README.md).
 
+## Desktop releases
+
+Use [Build and release](../.github/workflows/release.yml) on the public repository's main branch. The desktop crate has its own version and a `desktop-v` tag. The root Cargo version and `v*` tags belong to the standalone file comparer.
+
+1. Run the normal checks on the exact commit. Prepare an unpublished draft for `desktop-v<version>` targeting that full commit SHA.
+2. In **Run workflow**, choose main and enter the numeric draft ID in **desktop_draft**. The default blank input only runs tests. The owner-only release job builds on macOS Apple Silicon, Windows x64, Linux x64 and Linux ARM64. It fetches the checksum-pinned runtimes, models and codec sources. Each runner packs its own executable.
+3. Before uploading, each runner unpacks the archive, checks the resources and runs both languages in a real browser. Two short WebM recordings exercise creation, playback, cached review, export and re-import. A silent MP4 tests extraction of timed text. The WAV samples exercise correction of a timing shift, missing phrase and changed word. The upload step checks the draft owner, ID, commit, version and file digest. It never replaces an asset or publishes the draft.
+4. Compare all staged hashes with the corresponding verified runner outputs. Generate `SHA256SUMS` for the final files, keep the same bytes in `desktop/releases/<version>.sha256` and check them before publishing. After publication run [Check Desktop downloads](../.github/workflows/desktop-downloads.yml) to repeat the native tests using public URLs without credentials.
+
+GitHub-hosted release builds use Rust 1.101.0, Python 3.13, Node 24, the locked npm dependencies and the hosted C++ toolchain. The Windows runner uses MSVC. Linux packages use glibc. This workflow checks each set of release bytes and does not guarantee identical output across changes to hosted runner images.
+
 ## Native build
 
-Run commands from the Cueproof repository root. The preview was built with Rust 1.101 on Apple Silicon, Node 26, Python 3.14, CMake 3.31 or later and a C++17 toolchain. Have libclang, the Rust wasm32-unknown-unknown target, curl and npm available. The native example below targets an Apple Silicon Mac using Bash. Install Rust 1.88.0 with its wasm32-unknown-unknown target and Rust 1.101.0 with Clippy before going offline. Use 1.101.0 as the active native toolchain. Building the Mac icon also requires Chrome and iconutil. The Mac package uses an ad hoc signature.
+Run commands from the Cueproof repository root. The local preview was built with Rust 1.101 on Apple Silicon, Node 26, Python 3.14, CMake 3.31 or later and a C++17 toolchain. Have libclang, the Rust wasm32-unknown-unknown target, curl and npm available. The native example below targets an Apple Silicon Mac using Bash. Install Rust 1.88.0 with its wasm32-unknown-unknown target and Rust 1.101.0 with Clippy before going offline. Use 1.101.0 as the active native toolchain. Building the Mac icon also requires Chrome and iconutil. The Mac package uses an ad hoc signature.
 
 Use a clean checkout and keep the build cache under `target/`. Python 3.11 or later with the tarfile data filter is required. Run the blocks in order in the same shell. Skip the cross-compilation section for a native Mac build. Fetching the dependencies and preparing resources need network access once. The installed app has no downloader.
 
@@ -47,14 +58,16 @@ If using different Cargo toolchains for Wasm and the desktop crate, ensure both 
 ```sh
 node scripts/desktop-icon.cjs
 python3 scripts/desktop_package.py macos-arm64 target/desktop/build/release/cueproof-desktop
-python3 scripts/desktop_verify.py target/desktop/verification-01
+python3 -B scripts/desktop_verify.py --platform macos-arm64 \
+  --receipt target/desktop/mac-check-01.json --then python3 -B desktop/tests/launch.py
 (cd dist && shasum -a 256 -c SHA256SUMS)
-open target/desktop/verification-01/macos-arm64/Cueproof.app
 ```
 
-Use a fresh destination for each extraction. The verifier stops if a platform folder already exists. The last line opens the verified app on a Mac. In automated tests skip that line and use the LaunchServices test below. The ZIP itself is in `dist`. To open a downloaded ZIP, extract it first.
+The verifier unpacks one platform at a time in a private directory under `target/desktop` or `PRAXIS_SCRATCH` when set. It removes that copy after the last check returns, including on a normal error. The ZIP stays in `dist`. Choose a new receipt path outside the temporary directory for each run. The verifier writes it only after all selected checks pass and cleanup has finished.
 
-Use the icon command on macOS only. For the other builds, match the platform to the actual executable. Leave `--fetch` off the packaging command. Each archive includes its own resources and notices. The verifier checks all archives listed in `dist/SHA256SUMS`, creates a new extraction directory per platform, checks binary headers, GUI subsystem on Windows, version, bundled UI, model digests and runtime bytes. Use the packager's `--output` and the verifier's `--source` to stage archives outside `dist`. Choose an unused extraction directory for each verification. Run the extracted executables separately to check behavior.
+Use `--then` last for a synchronous check. It receives `CUEPROOF_PLATFORM`, `CUEPROOF_VERIFIED_APP` and `CUEPROOF_VERIFIED_EXE` in its environment. The Mac example waits for LaunchServices and the app to close. For manual inspection or an asynchronous consumer, supply a fresh explicit destination, such as `python3 -B scripts/desktop_verify.py target/desktop/keep-01`. These directories are always caller-owned, including on failure. A forced termination may leave a temporary directory. Inspect it before any manual cleanup.
+
+Use the icon command on macOS only. For the other builds, match the platform to the actual executable. Leave `--fetch` off the packaging command. Each archive includes its own resources and notices. The verifier checks all archives listed in `dist/SHA256SUMS`, creates a new extraction directory per platform, checks binary headers, GUI subsystem on Windows, version, bundled UI, model digests and runtime bytes. Use the packager's `--output` and the verifier's `--source` to stage archives outside `dist`. Run behavior checks only on the matching host.
 
 | Platform | Rust target | Output |
 | --- | --- | --- |
@@ -108,7 +121,7 @@ do
   python3 scripts/desktop_assets.py "$platform" --cache-only --fetch
   python3 scripts/desktop_package.py "$platform" "target/cross/build/$binary"
 done
-python3 scripts/desktop_verify.py target/desktop/verification-02
+python3 -B scripts/desktop_verify.py --receipt target/desktop/package-check-02.json
 (cd dist && shasum -a 256 -c SHA256SUMS)
 ```
 
@@ -144,19 +157,20 @@ Run these from the repository root with the native build and Chrome available. S
 ```sh
 exe=target/desktop/build/release/cueproof-desktop
 export CARGO_TARGET_DIR="$PWD/target/desktop/build"
-node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tests/listening.cjs
+node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tests/listening.cjs desktop/tests/drafting.cjs
+python3 -B desktop/tests/verify-stage.py
 python3 -B research/verify_listening.py
 cargo clippy --offline --locked --release --manifest-path desktop/Cargo.toml --all-targets -- -D warnings
 for test in pickers model-state connectors plan-ui text-review example walkthrough
 do
   node "desktop/tests/$test.cjs" "$exe"
 done
-python3 desktop/tests/launch.py target/desktop/verification-01/macos-arm64/Cueproof.app
+python3 -B scripts/desktop_verify.py --platform macos-arm64 --then python3 -B desktop/tests/launch.py
 ```
 
 The two menu tests exercise the visible controls, model switching, double clicks and keyboard confirmation without signing in. The [listening comparison](../research/2026-12-29-listening.md) describes the offline decision log and its limits. The [original Codex evaluation](../research/2026-12-29-codex.md) refers to the earlier revision.
 
-The connector tests use loopback stubs, synthetic account data and the bundled recordings. They need no credentials or paid account. The [measurement notes](../research/2026-12-28-connectors.md) cover optional tests with real local models. The example runs entirely from the bundled recordings. The launch test is Mac-only and opens `target/desktop/verification-01/macos-arm64/Cueproof.app` from the packaging step. The full suite also uses local media. On Mac, install imageio-ffmpeg 0.6.0 into `target/qa-tools` with a project-local Python. Use the Milena and Samantha voices for the synthetic clips. Prepare the two [public video excerpts and audio files](../research/2026-12-27-asr.md) as `target/asr/ru-90.{webm,wav}` and `target/asr/en-42.{webm,wav}`. WAV files must be signed mono PCM at 16 kHz.
+The connector tests use loopback stubs, synthetic account data and the bundled recordings. They need no credentials or paid account. The [measurement notes](../research/2026-12-28-connectors.md) cover optional tests with real local models. The example runs entirely from the bundled recordings. The launch test is Mac-only and opens the freshly verified app in the temporary directory. The full suite also uses local media. On Mac, install imageio-ffmpeg 0.6.0 into `target/qa-tools` with a project-local Python. Use the Milena and Samantha voices for the synthetic clips. Prepare the two [public video excerpts and audio files](../research/2026-12-27-asr.md) as `target/asr/ru-90.{webm,wav}` and `target/asr/en-42.{webm,wav}`. WAV files must be signed mono PCM at 16 kHz.
 
 ```sh
 python3 scripts/video-fixtures.py
@@ -175,6 +189,34 @@ mkdir -p target/connectors
 node desktop/tests/real-text.cjs "$exe"
 node research/connector-media.cjs "$exe"
 ```
+
+### Subtitle creation
+
+With the same local FFmpeg and media fixtures, use a new directory for each attempt. The fixture generator refuses to replace an existing directory. Omit `--real` to use just the bundled samples and generated files. Building the native app first ensures the UI resources and decoder worker match the checkout.
+
+```sh
+trial=target/desktop/create-01
+mkdir "$trial"
+python3 -B scripts/desktop-subtitle-fixtures.py "$trial/fixtures"
+node desktop/tests/create.cjs "$exe" "$trial/fixtures" "$trial/results" --real
+```
+
+The test opens the real editor, exports UTF-8 SRT, reads it back and checks the audio request count. It also opens embedded subtitles from two containers, a clip without audio and an unsupported text format. Timings for the two public clips use only identical, unique lines from the independent caption files. See the [measurement notes](../research/2026-12-29-create.md) for scope and limitations.
+
+With the five-hour MP4 and cached corpora from the [precision study](../research/2026-12-28-precision.md) and [listening comparison](../research/2026-12-29-listening.md) available locally, run the optional extended checks. The first command decodes the entire recording. Add `--replay` to test only the editor with stored words. The second command uses stored speech and reads the reference text after drafting.
+
+```sh
+node research/create-long.cjs "$exe" "$trial/long"
+node research/draft-quality.cjs
+```
+
+To test 64-bit MP4 offsets on a local sparse volume, use the same small FFmpeg fixture and a new output directory. The [layout script](../research/create-offset.py) first checks physical allocation after a 64 MiB hole. It runs the local browser and FFmpeg synchronously and removes its temporary movie at exit. Do not synchronize, upload or copy the sparse file. A copy could expand it to 10 GiB.
+
+```sh
+python3 -B research/create-offset.py "$exe" "$trial/fixtures" "$trial/offsets"
+```
+
+### Other playback checks
 
 The `priority` scenario checks both ends of a long line, clip playback, stopping and restoring dismissed findings. The `coverage` case checks a valid file whose audio ends before the picture. In Chrome, run `node desktop/tests/interruption.cjs "$exe"` to interrupt a temporary copy of a long WAV and verify recovery. For the MP4 variant, set `INTERRUPT_MP4` to a local MP4 with the same RU audio and more than 8 MiB of data. Both variants truncate only their own temporary copy. The [precision report](../research/2026-12-28-precision.md) includes a five-hour run, paired replay and keyboard checks.
 

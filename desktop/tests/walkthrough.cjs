@@ -6,6 +6,7 @@ session(async p=>{
   let windows=0;
   p.on('request',r=>{if(r.url().endsWith('/listen'))windows++});
   const family=process.env.FAMILY||'chrome';
+  const output=process.env.CUEPROOF_QA_DIR||'target/desktop';
   for(const lang of ['ru','en']){
     if(lang==='en')await p.click('#lang');
     const ru=lang==='ru';
@@ -34,11 +35,11 @@ session(async p=>{
     const result=await p.locator('#draft').innerText();
     assert.match(result,/3 \/ 3/);
     assert.match(result,/В новом SRT замечаний не найдено|No remaining warnings in the new SRT/);
-    if(ru)await p.screenshot({path:'target/desktop/'+family+'-corrected.png',fullPage:true});
+    if(ru)await p.screenshot({path:output+'/'+family+'-corrected.png',fullPage:true});
     const saved=p.waitForEvent('download');
     await p.click('#save');
     const file=await saved;
-    const path='target/desktop/'+family+'-'+lang+'-demo-fixed.srt';
+    const path=output+'/'+family+'-'+lang+'-demo-fixed.srt';
     await file.saveAs(path);
     const srt=fs.readFileSync(path,'utf8');
     assert.equal((srt.match(/ --> /g)||[]).length,3);

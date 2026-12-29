@@ -7,6 +7,10 @@
   let problem='',progress='',phase='',offset=0,filter='all',durationMs=0;
   let playback=0,pauseAt=0,primary=0,trackCount=0,applied=0,saved=false,editing=false;
   let mediaProblem='',audit=null;
+  let creating=false,draft=null,unknownTrack=false;
+  const drafting=()=>!!draft&&!analysis;
+  const limitMs=()=>Math.round((cached?.duration||(Number.isFinite(film.duration)?film.duration:0))*1000);
+  const mediaLimit=()=>draft?.embedded?Math.max(limitMs(),rows.at(-1)?.end||0):limitMs();
   const locked=[];
   const textReview=native?createTextReview(focus=>{
     if(!analysis||editing||active)return;
@@ -35,7 +39,7 @@
     };
   }
   $('voice').value=ru?'ru':'en';
-  const dirty=()=>editing||(!saved&&(edits.size>0||applied!==0));
+  const dirty=()=>editing||(!saved&&(edits.size>0||applied!==0||!!draft?.changed));
   const track=()=>Number($('tracks').value||0);
   const isolated=()=>trackCount>1||Number($('channel').value||'-1')>=0||
     $('tracks').selectedOptions[0]?.dataset.bundled==='true';
@@ -72,7 +76,7 @@
     stop();
     bookmark=null;
     problem='';
-    analysis=preview=rows=audit=null;
+    analysis=preview=rows=audit=draft=null;
     edits.clear();dismissed.clear();
     applied=durationMs=offset=0;
     saved=editing=false;
@@ -94,11 +98,18 @@
     film.muted=false;
     film.load();
     primary=trackCount=0;mediaProblem='';
+    unknownTrack=false;
+    $('embeddedTrack').replaceChildren();
     $('trackRow').hidden=true;
     $('tracks').replaceChildren();
     setChannels();
   }
-  function mode(next){
+  function mode(next,compose=creating){
+    if(next&&creating!==compose){
+      if(!canDiscard())return;
+      clearReview();
+      creating=compose;
+    }
     stop();
     video=next;
     $('videoMode').hidden=!video;
@@ -114,11 +125,11 @@
       if(channel)$('channel').value=channel;
       film.muted=isolated();
     }
-    if(!media&&!sub)$('voice').value=ru?'ru':'en';
+    if(!media&&(!sub||creating))$('voice').value=ru?'ru':'en';
     draw();paint();
   };
   $('hearDemo').onclick=async()=>{
-    if(active||media||sub)return;
+    if(active||media||(sub&&!creating))return;
     const language=$('voice').value;
     const job=begin('demo');
     const stem='satellite-'+language;
@@ -132,14 +143,15 @@
         '1\n00:00:00,050 --> 00:00:01,410\nWhen you call someone\n\n2\n00:00:04,360 --> 00:00:06,120\nyou are using a radio.';
       const titles=new File([text],stem+'.srt');
       const reading=select(0,sample);
-      select(1,titles);
+      if(!creating)select(1,titles);
       await reading;
-      if(media===sample&&sub===titles)await scan();
+      if(media===sample&&(creating||sub===titles))await scan();
     }catch(err){
       if(active===job){stop();problem=err.message;paint()}
     }
   };
-  $('listen').onclick=()=>mode(true);
+  $('create').onclick=()=>mode(true,true);
+  $('listen').onclick=()=>mode(true,false);
   $('diff').onclick=()=>mode(false);
   $('options').onclick=()=>{
     $('limits').hidden=!$('limits').hidden;
@@ -149,11 +161,25 @@
     if(dirty()){event.preventDefault();event.returnValue=true}
   });
 
+  function languageLabel(code){
+    if(!code||code==='und')return t('Unknown language','Язык не указан');
+    if(/^(ru|rus)$/i.test(code))return t('Russian','Русский');
+    if(/^(en|eng)$/i.test(code))return t('English','Английский');
+    try{return new Intl.DisplayNames([ru?'ru':'en'],{type:'language'}).of(code)||code}
+    catch{return code}
+  }
   async function inspectTracks(){
     const job=probe=new AbortController();
     try{
       const data=await desk.decode({action:'probe',file:media},job.signal);
       if(probe!==job)return;
+      unknownTrack=!!data.embedded?.unsupported;
+      for(const info of data.embedded?.tracks||[]){
+        const option=add($('embeddedTrack'),'option','');
+        option.value=info.index;
+        option.dataset.lang=info.lang;
+      }
+      if(!data.tracks.length)throw Error(data.audioError||'noaudio');
       primary=data.primary;
       trackCount=data.tracks.length;
       for(const info of data.tracks){
@@ -181,6 +207,7 @@
     clearReview();
     if(i===0){
       detach();
+      if(creating)sub=null;
       if(!file.size||!/\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a|ogg|flac|aac|opus)$/i.test(file.name))problem='media';
       else{
         media=file;
@@ -189,7 +216,7 @@
         film.classList.toggle('soundOnly',/\.(wav|flac|ogg|m4a|aac|mp3|opus)$/i.test(file.name));
       }
     }else{
-      sub=null;
+      creating=false;sub=null;
       if(!file.size||!/\.srt$/i.test(file.name)||file.size>32*1024*1024)problem='subtitle';
       else sub=file;
     }
@@ -210,7 +237,7 @@
         const movie=files.find(f=>!/\.srt$/i.test(f.name));
         select(0,movie);
         if(media===movie)select(1,files.find(f=>f!==movie));
-      }else if(files.length===1)select(i,files[0]);
+      }else if(files.length===1)select(native&&/\.srt$/i.test(files[0].name)?1:i,files[0]);
       else{problem='one';paint()}
     };
   }
@@ -220,11 +247,20 @@
     clearReview();detach();sub=null;
     paint();
   };
-  $('tracks').onchange=()=>{setChannels();cached=null;clearReview();paint()};
-  $('channel').onchange=()=>{film.muted=isolated();cached=null;clearReview();paint()};
-  $('voice').onchange=()=>{cached=null;clearReview();paint()};
+  function audioChanged(){
+    cached=null;
+    if(drafting()&&draft.embedded){
+      // A text track is independent of language or channel selection.
+      stop();problem='';
+    }else clearReview();
+    paint();
+  }
+  $('tracks').onchange=()=>{setChannels();audioChanged()};
+  $('channel').onchange=()=>{film.muted=isolated();audioChanged()};
+  $('voice').onchange=audioChanged;
   for(const name of ['speed','slack'])$(name).onchange=()=>{
-    if(rows&&cached&&!active&&!edits.size){offset=0;scan(true)}
+    if(analysis&&cached&&!active&&!edits.size){offset=0;scan(true)}
+    else if(drafting()&&!active)paint();
   };
   function begin(kind){
     stop();
@@ -234,12 +270,20 @@
     paint();
     return active;
   }
+  function elapsedLabel(ms){
+    if(ms<100)return t('under 0.1 s','меньше 0,1 с');
+    if(ms<59950)return (ms/1000).toFixed(1).replace('.',t('.',','))+t(' s',' с');
+    const seconds=Math.round(ms/1000),minutes=Math.floor(seconds/60);
+    const hours=Math.floor(minutes/60);
+    return (hours?hours+t(' h ',' ч '):'')+minutes%60+t(' min ',' мин ')+seconds%60+t(' s',' с');
+  }
   function showProgress(n,total,start,kind,fallback=false){
     const bar=$('progress');
     bar.hidden=false;bar.max=Math.max(1,total);bar.value=Math.min(n,total);
     const elapsed=(performance.now()-start)/1000;
     let detail=Math.min(100,Math.round(n*100/Math.max(.001,total)))+'%';
-    if(kind==='verify')detail+=' · '+t('Second listen ','Повторная проверка ')+n+' / '+total;
+    if(kind==='extract')detail+=' · '+t('Reading subtitles','Читаю субтитры');
+    else if(kind==='verify')detail+=' · '+t('Second listen ','Повторная проверка ')+n+' / '+total;
     else detail+=' · '+clock(Math.floor(n)*1000).split('.')[0]+' / '+clock(Math.floor(total)*1000).split('.')[0];
     if(elapsed>4 && n>0 && n<total){
       const remaining=Math.max(1,Math.round((total-n)*elapsed/n));
@@ -249,7 +293,7 @@
     if(fallback)detail+=' · Whisper';
     progress=detail;
     $('status').textContent=detail;
-    if(kind==='verify')$('progressNote').textContent=detail;
+    if(kind==='verify'||draft)$('progressNote').textContent=detail;
   }
   async function compareRows(job,next){
     const limit=+$('slack').value,cps=+$('speed').value;
@@ -273,9 +317,100 @@
     rows=next;analysis=result;preview=audit=null;
     dismissed.clear();filter=initialFilter(result.findings);offset=0;
   }
+  async function listenOnce(job,start){
+    if(cached)return;
+    const data=await recognize(media,$('voice').value,job.signal,(n,total,meta)=>{
+      if(active===job)showProgress(n,total,start,'scan',meta?.fallback);
+    });
+    job.signal.throwIfAborted();
+    cached=data;
+  }
+  function openDraft(next){
+    textReview?.reset();
+    draft.changed||=dirty();
+    draft.items=next.map((cue,i)=>{
+      cue.index=i+1;
+      return {cue,length:Array.from(cue.text).length,flags:(cue.flags||[]).filter(key=>key!=='fast')};
+    });
+    rows=next;
+    analysis=preview=audit=bookmark=null;
+    edits.clear();dismissed.clear();
+    applied=offset=0;filter='all';
+    $('notes').onkeydown=null;
+    $('caption').textContent='';
+  }
+  async function makeDraft(embedded){
+    if(!native||!media||active||probe||(!embedded&&mediaProblem)||!canDiscard())return;
+    const job=begin(embedded?'extract':'compose'),start=performance.now();
+    try{
+      let next,language=$('voice').value;
+      if(embedded){
+        const option=$('embeddedTrack').selectedOptions[0];
+        if(!option)throw Error('embedded');
+        language=option.dataset.lang;
+        const data=await desk.decode({action:'extract',file:media,selection:Number(option.value)},job.signal,
+          (n,total)=>{if(active===job)showProgress(n,total,start,'extract')});
+        next=data.rows;
+        if(!next?.length)throw Error('emptyTrack');
+      }else{
+        await listenOnce(job,start);
+        const {words,formatted,duration,audioEnd,fallback}=cached;
+        progress=t('Breaking speech into lines…','Разбиваю речь на реплики…');
+        $('status').textContent=progress;
+        next=await desk.review({action:'compose',speech:{words,formatted,duration,audioEnd,fallback},cps:+$('speed').value},job.signal);
+      }
+      job.signal.throwIfAborted();
+      const suffix=embedded?'track-'+(Number($('embeddedTrack').value)+1):language;
+      const filename=media.name.replace(/\.[^.]+$/,'')+'.'+suffix+'.srt';
+      // Commit only after decoding and segmentation have both finished.
+      saved=false;edits.clear();applied=0;creating=true;
+      draft={embedded,language,filename,changed:false,ms:Math.round(performance.now()-start)};
+      openDraft(next);
+    }catch(err){if(active===job)problem=err.message}
+    finally{
+      if(active===job){
+        stop();paint();
+        if(draft&&!problem)$('review').scrollIntoView({block:'start'});
+      }
+    }
+  }
+  async function reviewDraft(){
+    if(!drafting()||active||probe||mediaProblem)return;
+    const job=begin('reviewDraft'),start=performance.now();
+    try{
+      const source=editedRows();
+      const next=readCues(draftText());
+      for(let i=0;i<next.length;i++){
+        next[i].flags=source[i].flags;
+        if(source[i].priority)next[i].priority=true;
+        if(source[i].clips&&source[i].text===next[i].text)next[i].clips=source[i].clips;
+      }
+      await listenOnce(job,start);
+      await analyze(job,next);
+      draft.changed||=dirty();
+      draft.undo=null;
+      edits.clear();applied=0;
+      durationMs=Math.round(performance.now()-start);
+    }catch(err){if(active===job)problem=err.message}
+    finally{
+      if(active===job){
+        stop();paint();
+        if(analysis)$('review').scrollIntoView({block:'start'});
+      }
+    }
+  }
+  $('draftBack').onclick=()=>{
+    if(active||!draft||!analysis)return;
+    stop();openDraft(editedRows());paint();
+    $('review').scrollIntoView({block:'start'});
+  };
+  $('extract').onclick=()=>makeDraft(true);
   async function scan(repeat=false,shift=0){
-    if(!sub||!media||active||probe||mediaProblem)return;
-    if(analysis&&!repeat){$('review').scrollIntoView();return}
+    if(!media||active||probe)return;
+    if((analysis||draft)&&!repeat){$('review').scrollIntoView();return}
+    if(mediaProblem)return;
+    if(native&&!repeat&&(creating||!sub))return makeDraft(false);
+    if(!sub&&!draft)return;
     const job=begin('scan'),start=performance.now();
     try{
       let next=rows;
@@ -291,13 +426,7 @@
         // Undo must also restore the original out-of-bounds timestamps.
         if(shift!==-applied && next.some(c=>c.start<0||c.end>cached.duration*1000+100))throw Error('bounds');
       }
-      if(!cached){
-        const data=await recognize(media,$('voice').value,job.signal,(n,total,meta)=>{
-          if(active===job)showProgress(n,total,start,'scan',meta?.fallback);
-        });
-        job.signal.throwIfAborted();
-        cached=data;
-      }
+      await listenOnce(job,start);
       await analyze(job,next);
       if(shift){applied+=shift;saved=false}
       if(!repeat)durationMs=Math.round(performance.now()-start);
@@ -371,7 +500,8 @@
       if(active===job){stop();paint()}
     }
   }
-  $('verify').onclick=()=>phase==='verify'?(stop(),paint()):verify(remaining());
+  const secondPass=()=>phase==='verify'||phase==='readLine';
+  $('verify').onclick=()=>secondPass()?(stop(),paint()):verify(remaining());
 
   function paint(){
     if(sequence)finishPlayback();
@@ -380,36 +510,59 @@
     editing=false;
     $('listen').textContent=t('Check against speech','Проверить по речи');
     $('diff').textContent=t('Compare files','Сравнить файлы');
-    $('listen').setAttribute('aria-pressed',video);
+    $('create').setAttribute('aria-pressed',video&&creating);
+    $('listen').setAttribute('aria-pressed',video&&!creating);
     $('diff').setAttribute('aria-pressed',!video);
-    document.body.classList.toggle('reviewing',video&&!!analysis);
-    if(native)cueStudio.draw(video);
+    document.body.classList.toggle('reviewing',video&&!!(analysis||draft));
+    document.body.classList.toggle('creating',video&&creating);
+    if(native)cueStudio.draw(video,creating);
     if(!video)return;
+    const offerCreation=native&&(creating||(!sub&&media&&!problem));
+    const captions=$('embeddedTrack').options.length;
+    for(const option of $('embeddedTrack').options){
+      const label=(option.index+1)+' · '+languageLabel(option.dataset.lang);
+      if(option.textContent!==label)option.textContent=label;
+    }
+    inputs[1].parentElement.hidden=creating;
     const labels={
-      intro:t('Add a recording and an SRT to find missing lines, changed words and timing errors.',
-        'Добавьте запись и файл SRT. Найдите пропущенные слова, замены и сдвиги по времени.'),
+      intro:creating?t('Choose a recording and its language. Listen to the draft, edit the lines and save an SRT.',
+        'Выберите видео или аудио и язык речи. Послушайте фразы, поправьте текст и скачайте SRT.'):
+        native?t('Add your recording and SRT to find missing words or timing errors. No subtitles yet? Start with the recording alone.',
+          'Добавьте запись и SRT, чтобы найти пропуски, замены и сдвиги по времени. Нет субтитров? Достаточно одной записи.'):
+          t('Add a recording and an SRT to find missing lines, changed words and timing errors.',
+            'Добавьте запись и файл SRT. Найдите пропущенные слова, замены и сдвиги по времени.'),
       hearDemo:t('Try a sample','Открыть пример'),
       spoken:t('Speech','Язык речи'),delay:t('Timing tolerance, ms','Допуск по времени, мс'),rate:t('Characters per second','Знаков в секунду'),
       options:t('Settings','Настройки'),trackLabel:t('Audio track','Звуковая дорожка'),
       channelName:t('Listen to channel','Канал для проверки'),
-      scan:phase==='scan'?t('Listening…','Слушаю…'):analysis?t('View report','К отчёту'):media&&film.classList.contains('soundOnly')?t('Check audio','Проверить звук'):t('Check video','Проверить видео'),
+      scan:phase==='extract'?t('Reading…','Извлекаю…'):
+        phase==='compose'?t('Creating…','Создаю…'):
+        drafting()?t('View subtitles','К субтитрам'):
+        offerCreation&&!analysis?t('Create subtitles','Создать субтитры'):
+        phase==='scan'?t('Listening…','Слушаю…'):analysis?t('View report','К отчёту'):media&&film.classList.contains('soundOnly')?t('Check audio','Проверить звук'):t('Check video','Проверить видео'),
       wipe:active?t('Cancel','Отменить'):t('Clear','Очистить'),
       advice:analysis?t('Listen before editing. Only your changes go into the new file.','Прослушайте фрагмент перед правкой. Оригинал останется без изменений.'):t('The video stays on your device.','Видео остаётся на вашем устройстве.'),
-      save:t('Save new SRT','Скачать новый SRT')+(edits.size?' ('+edits.size+')':'')
+      save:(draft?t('Download SRT','Скачать SRT'):t('Save new SRT','Скачать новый SRT'))+(edits.size?' ('+edits.size+')':''),
+      draftBack:t('All subtitles','Все реплики'),
+      embeddedLabel:t('Subtitles in this video','Субтитры в видео'),
+      extract:t('Extract track','Извлечь дорожку'),
+      embeddedNote:captions?t('Opens the existing text. No speech recognition.','Взять готовый текст из видео без распознавания речи.'):
+        t('This subtitle track cannot be extracted. Try creating subtitles from speech.',
+          'Не получилось прочитать встроенные субтитры. Можно создать их по речи, если есть звук.')
     };
     for(const [id,label] of Object.entries(labels))$(id).textContent=label;
     for(const [i,input] of inputs.entries()){
       const file=i?sub:media;
-      const title=i?t('Subtitles','Субтитры'):file&&film.classList.contains('soundOnly')?t('Audio','Аудио'):t('Video','Видео');
+      const title=i?t('Subtitles','Субтитры'):file&&film.classList.contains('soundOnly')?t('Audio','Аудио'):native&&!file?t('Video or audio','Видео или аудио'):t('Video','Видео');
       const slot=input.parentElement;
       slot.classList.toggle('loaded',!!file);
       input.setAttribute('aria-label',title);
       slot.querySelector('b').textContent=title;
       slot.querySelector('span').textContent=file?.name||t('Choose or drop a file','Выберите или перетащите файл');
-      slot.querySelector('small').textContent=i?'SRT':file?(file.size>=1e9?(file.size/1e9).toFixed(2)+' GB':(file.size/1e6).toFixed(1)+' MB'):'MP4 · WebM · MOV';
+      slot.querySelector('small').textContent=i?'SRT':file?(file.size>=1e9?(file.size/1e9).toFixed(2)+' GB':(file.size/1e6).toFixed(1)+' MB'):native?'MP4 · MKV · WebM · MOV · MP3 · WAV':'MP4 · WebM · MOV';
     }
     if(textReview){
-      $('modelOptions').hidden=false;
+      $('modelOptions').hidden=creating&&!analysis;
       $('modelOptions').disabled=!!active;
       showConnection();
       $('askText').hidden=true;
@@ -418,18 +571,29 @@
       $('privacy').textContent=t('Audio stays here. You choose whether to send text to a model.',
         'Проверка работает без интернета. Только вы решаете, отправлять ли фразы внешней модели.');
     }
-    $('hearDemo').hidden=!native||!!media||!!sub||!!active;
-    $('wipe').hidden=!media&&!sub&&!problem&&!active;
-    $('scan').disabled=!!active||!!probe||!sub||!media||!!mediaProblem;
-    $('audit').hidden=!analysis||!edits.size||!!audit;
-    $('audit').textContent=t('Check my edits','Проверить правки');
-    $('audit').disabled=!!active;
-    $('save').hidden=!analysis;
-    $('save').disabled=(!edits.size&&!applied)||!!active;
+    $('hearDemo').hidden=!native||!!media||(!creating&&!!sub)||!!active;
+    $('wipe').hidden=!media&&(!sub||creating)&&!problem&&!active;
+    $('embedded').hidden=!native||!media||(!captions&&!unknownTrack)||!!analysis||!!draft&&captions<2;
+    $('embeddedChoice').hidden=$('extract').hidden=!captions;
+    $('extract').disabled=$('embeddedTrack').disabled=!!active||!!probe;
+    $('scan').disabled=!!active||!!probe||!media||(!draft&&(!!mediaProblem||(!sub&&!offerCreation)));
+    $('audit').hidden=drafting()?!!mediaProblem:!analysis||!edits.size||!!audit;
+    $('audit').textContent=drafting()?t('Check against speech','Проверить по речи'):t('Check my edits','Проверить правки');
+    $('draftBack').hidden=!draft||!analysis;
+    $('draftBack').disabled=$('audit').disabled=!!active;
+    $('save').hidden=!analysis&&!draft;
+    $('save').disabled=(!draft&&!edits.size&&!applied)||!!active;
     $('player').hidden=!media;
-    $('wave').hidden=!cached?.peaks?.length||!analysis;
-    for(const name of ['voice','slack','speed','tracks','channel'])$(name).disabled=!!active||!!probe||edits.size>0||!!applied;
+    $('wave').hidden=!cached?.peaks?.length||(!analysis&&!draft);
+    for(const name of ['voice','slack','speed','tracks','channel']){
+      const independent=drafting()&&(draft.embedded||name==='speed');
+      $(name).disabled=!!active||!!probe||(!independent&&(edits.size>0||!!applied||!!draft?.changed));
+    }
+    $('delay').parentElement.hidden=creating&&!analysis;
     const errors={
+      timing:t('Unusable speech timestamps. Try a different audio track.','Не удалось определить время реплик. Попробуйте другую звуковую дорожку.'),
+      embedded:t('This track has unsupported text or timing. Try another track.','Не удалось прочитать текст или время этой дорожки. Попробуйте другую.'),
+      emptyTrack:t('This track has no subtitle text.','В дорожке нет текста субтитров.'),
       media:t('Choose a supported video or audio file.','Выберите видео или аудиофайл.'),
       one:t('Drop both files together or one per slot.','Перетащите оба файла вместе или по одному в каждое поле.'),
       subtitle:t('Choose a UTF-8 SRT up to 32 MiB.','Выберите SRT в UTF-8 до 32 МиБ.'),
@@ -446,7 +610,7 @@
       capacity:t('Too much subtitle text. Check a shorter section.','Слишком много текста субтитров. Разделите субтитры на части.'),
       decode:t('Cannot read the file. Try a local MP4, WebM or WAV in Chrome or Edge.','Не удалось прочитать файл. Попробуйте локальный MP4, WebM или WAV в Chrome или Edge.')
     };
-    const reason=problem||mediaProblem;
+    const reason=problem||(!draft&&phase!=='extract'&&mediaProblem);
     const codec=$('tracks').selectedOptions[0]?.dataset.codec;
     if((reason==='decode'||reason==='codec')&&(codec==='flac'||/\.flac$/i.test(media?.name||''))){
       errors[reason]=t('Could not read this FLAC. Update the browser, or try Chrome, Firefox or a WAV copy.',
@@ -454,15 +618,21 @@
     }
     const error=reason?(errors[reason.split(':')[0]]||t('Check failed. Reopen the app and try again.','Не удалось закончить проверку. Откройте приложение заново.')):'';
     $('status').textContent=error||(probe?t('Reading tracks…','Читаю дорожки…'):active?(progress||(
+      phase==='readLine'?t('Whisper is listening to this line…','Whisper слушает выбранную реплику…'):
+      phase==='extract'?t('Extracting subtitles…','Извлекаю субтитры…'):
+      phase==='reviewDraft'&&cached?t('Checking the draft…','Проверяю реплики…'):
       phase==='audit'?t('Checking your edits…','Сверяю правки с речью…'):
       phase==='verify'?t('Checking disputed passages with Whisper…','Перепроверяю спорные фразы с Whisper…'):t('Opening audio and local model…','Открываю звук и локальную модель…'))):'');
     const disputed=remaining();
-    $('verify').hidden=!native||!!cached?.fallback||(!disputed.length&&phase!=='verify');
-    $('verify').disabled=!!active&&phase!=='verify';
-    $('verify').textContent=phase==='verify'?t('Cancel second listen','Остановить перепроверку'):t('Check again with Whisper','Перепроверить с Whisper')+' ('+disputed.length+')';
-    $('progressNote').textContent=analysis?(error||(active?$('status').textContent:saved?t('New SRT prepared.','Новый SRT подготовлен.') :'')):'';
+    $('verify').hidden=!native||!!cached?.fallback||(!disputed.length&&!secondPass());
+    $('verify').disabled=!!active&&!secondPass();
+    $('verify').textContent=secondPass()?t('Cancel second listen','Остановить перепроверку'):t('Check again with Whisper','Перепроверить с Whisper')+' ('+disputed.length+')';
+    $('progressNote').textContent=analysis||draft?(error||(active?$('status').textContent:saved?t('New SRT prepared.','Новый SRT подготовлен.') :'')):'';
     if(native)cuePickers.sync($('videoMode').querySelector('.panel'));
-    if(analysis){renderFindings();drawWave()}
+    if(analysis){
+      renderFindings();drawWave();
+      if(draft&&!draft.embedded)add($('summary'),'p',sameSpeechNote(),'draftNotice');
+    }else if(draft){renderDraft();drawWave()}
   }
 
   // A listening pass never changes a review decision. Keep only the current
@@ -569,7 +739,7 @@
     finishPlayback(!!run);
     const ticket=playback;
     const {start,end}=clip||playbackWindow(f,cached.duration);
-    if(!run&&bookmark&&analysis.findings.includes(f)){
+    if(!run&&bookmark&&analysis?.findings.includes(f)){
       const parts=clipsFor(f);
       const part=clip?parts.findIndex(c=>c.start===clip.start):0;
       bookmark={finding:f,part:Math.max(0,part)};
@@ -636,6 +806,188 @@
       span.style.width=((end-start)*100/size)+'%';
     }
   }
+  async function secondReading(item){
+    if(!drafting()||draft.embedded||active||editing||cached.fallback)return;
+    const cue=edits.get(item)||item.cue;
+    const start=Math.max(0,cue.start/1000-.45),end=Math.min(cached.duration,cue.end/1000+.45);
+    if(end<=start||end-start>26)return;
+    const job=begin('readLine');
+    try{
+      await desk.decode({action:'verify',file:media,track:track(),language:$('voice').value,ranges:[{start,end}]},
+        job.signal,(n,total,{check})=>{
+          if(active!==job||!check)return;
+          item.reading=check.words.map(w=>w.word).join(' ').trim();
+        });
+    }catch(err){if(active===job)problem=err.message}
+    finally{if(active===job){stop();paint()}}
+  }
+  function lineCount(n){
+    if(!ru)return n===1?'line':'lines';
+    if(n%100>=11&&n%100<=14)return 'реплик';
+    if(n%10===1)return 'реплика';
+    return n%10>=2&&n%10<=4?'реплики':'реплик';
+  }
+  const sameSpeechNote=()=>t('This check uses the same transcript. Listen for misheard words, especially names and numbers.',
+    'Проверка использует ту же расшифровку. Ошибки распознавания могут остаться. Послушайте имена и числа.');
+  function renderDraft(){
+    const out=$('notes'),summary=$('summary');
+    summary.replaceChildren();
+    const warnings={
+      confidence:t('Uncertain words','Слова под вопросом'),
+      approximate:t('Check the timing','Уточните время'),
+      fast:t('Hard to read in time','Быстрая реплика')
+    };
+    const all=draft.items,cps=Number($('speed').value);
+    const listen=[],fast=[];
+    for(const f of all){
+      const current=edits.get(f),cue=current||f.cue;
+      if(!current&&f.flags.length)listen.push(f);
+      const length=cue===f.cue?f.length:Array.from(cue.text).length;
+      f.fast=length*1000>(cue.end-cue.start)*cps;
+      if(f.fast)fast.push(f);
+    }
+    const priority=listen.length>60?listen.filter(f=>f.cue.priority):[];
+    const choices={all,priority,listen,fast};
+    if(!choices[filter]?.length)filter='all';
+    const total=add(summary,'div','','totals');
+    add(total,'strong',String(all.length));
+    add(total,'span',lineCount(all.length)+(draft.embedded?t(' from the video',' из дорожки'):t(' from speech',' по речи')));
+    const source=draft.embedded?t('Embedded text','Текст из видео'):cached.fallback?'Whisper':'GigaAM';
+    const elapsed=elapsedLabel(draft.ms);
+    const detail=add(summary,'small',source+' · '+languageLabel(draft.language)+' · '+elapsed);
+    detail.dataset.language=draft.language;
+    if(draft.undo){
+      const {index,count,removed}=draft.undo;
+      button(summary,t('Undo last change','Вернуть как было'),()=>restructure(index,count,removed,true),'restoreDraft');
+    }
+    if(draft.embedded&&mediaProblem)add(summary,'p',t('Audio unavailable. You can still edit and save the SRT.',
+      'Звук недоступен. Текст можно исправить и скачать.'),'muted');
+    if(!draft.embedded&&cached.fallback)add(summary,'p',t('Whisper fallback. Check approximate timing.',
+      'Работает резервная модель Whisper. Время реплик приблизительное.'),'muted');
+    if(listen.length||fast.length){
+      const filters=add(summary,'div','','filters');
+      for(const [id,title] of [['all',t('All','Все')],['priority',t('Start here','Сначала')],['listen',t('Listen again','Переслушать')],['fast',t('Fast','Быстрые')]]){
+        if(!choices[id].length)continue;
+        const item=button(filters,title+' '+choices[id].length,()=>{filter=id;offset=0;paint()});
+        item.dataset.queue=id;
+        item.setAttribute('aria-pressed',id===filter);
+      }
+    }
+    if(all.length>30){
+      const field=add(summary,'input','','draftSearch');
+      field.type='search';field.value=draft.query||'';
+      field.placeholder=t('Find a phrase','Найти фразу');
+      field.setAttribute('aria-label',field.placeholder);
+      field.disabled=!!active;
+      field.oninput=event=>{
+        if(editing||active||event.isComposing)return;
+        draft.query=field.value;
+        offset=0;renderDraftLines(out,choices,warnings);
+      };
+    }
+    renderDraftLines(out,choices,warnings);
+  }
+  function draftLineText(row,f,cue){
+    const p=add(row,'p','','lineText');
+    p.dir='auto';
+    if(!cue.clips?.length){p.textContent=cue.text;return}
+    const tokens=Array.from(cue.text.matchAll(/\S+/gu));
+    let offset=0;
+    for(const {i,start,end} of cue.clips){
+      const word=tokens[i];
+      if(!word||word.index<offset)continue;
+      const a=Math.max(0,start/1000-.45),b=Math.min(cached.duration,end/1000+.45);
+      p.append(cue.text.slice(offset,word.index));
+      const mark=add(p,'mark','');
+      const audio=button(mark,word[0],()=>playFrom(f,{start:a,end:b}),'wordAudio');
+      audio.title=t('Hear this word in context','Прослушать слово в контексте');
+      audio.setAttribute('aria-label',t('Listen to ','Прослушать ')+word[0]);
+      offset=word.index+word[0].length;
+    }
+    p.append(cue.text.slice(offset));
+  }
+  function renderDraftLines(out,choices,warnings){
+    $('advice').textContent=draft.embedded?
+      t('Text and timing came from the selected track. Speech has not been checked.',
+        'Текст и время взяты из выбранной дорожки. Звук с ними ещё не сверяли.'):
+      t('Play a line by clicking its time. Check names and numbers by ear. The draft may miss words.',
+        'Нажмите на время, чтобы послушать фразу. Проверьте имена и числа на слух. Распознавание может пропускать слова.');
+    out.replaceChildren();
+    const {priority}=choices;
+    add(out,'h2',draft.embedded?t('Subtitles from the video','Субтитры из видео'):t('Your subtitle draft','Черновик субтитров'),'draftTitle');
+    if(priority.length&&filter==='priority')add(out,'p',t(
+      'These lines have uncertain numbers, negation, several weak words or conflicting readings. All lines stay in the SRT.',
+      'Здесь есть сомнения в числах, отрицаниях или нескольких словах либо расходятся варианты распознавания. В SRT попадут все реплики.'),'muted');
+    const query=s=>s.trim().toLocaleLowerCase().replace(/ё/g,'е').replace(/\s+/gu,' ');
+    const needle=query(draft.query||'');
+    let list=choices[filter];
+    if(needle)list=list.filter(f=>query((edits.get(f)||f.cue).text).includes(needle));
+    if(!list.length){
+      add(out,'p',t('No matching lines in this list.','В этом списке такой фразы нет.'),'muted');
+      return;
+    }
+    offset=Math.min(offset,Math.floor((list.length-1)/30)*30);
+    const pager=()=>{
+      if(list.length<=30)return;
+      const nav=add(out,'nav','','pager');
+      add(nav,'span',(offset+1)+'–'+Math.min(offset+30,list.length)+' / '+list.length);
+      for(const [step,title] of [[-30,t('Previous','Назад')],[30,t('Next','Дальше')]]){
+        const next=offset+step;
+        const b=button(nav,title,()=>{
+          offset=next;paint();
+          out.scrollIntoView({block:'start'});
+        });
+        if(next<0||next>=list.length)b.disabled=true;
+      }
+    };
+    pager();
+    for(const f of list.slice(offset,offset+30)){
+      const current=edits.get(f),cue=current||f.cue;
+      const row=add(out,'article','','finding draftLine');
+      const head=add(row,'div','','reviewHead');
+      const clip={start:Math.max(0,cue.start/1000-.25),end:cue.end/1000+.25};
+      button(head,'▶ '+clock(cue.start),()=>playFrom(f,clip),'seek');
+      add(head,'span','→ '+clock(cue.end),'endTime');
+      add(head,'span','#'+f.cue.index,'cueNumber');
+      draftLineText(row,f,cue);
+      const alerts=current?[]:f.flags.slice();
+      if(f.fast)alerts.push('fast');
+      if(alerts.length)add(row,'p',alerts.map(k=>warnings[k]).join(' · '),'warn');
+      if(f.cue.priority&&!current&&priority.length)row.classList.add('priorityLine');
+      if(f.reading!==undefined)add(row,'p',f.reading?
+        t('Whisper with context — ','Whisper с контекстом — ')+f.reading:
+        t('Whisper could not make out this passage.','Whisper не разобрал этот фрагмент.'),'conclusion draftReading');
+      const edit=button(row,t('Edit','Исправить'),()=>editor(row,f,edit),'editLine');
+      if(!draft.embedded&&!cached.fallback&&f.reading===undefined&&cue.end-cue.start<=25000)
+        button(row,t('Ask Whisper','Перепроверить с Whisper'),()=>secondReading(f),'again lineWhisper');
+      if(current)button(row,t('Undo','Отменить правку'),()=>{
+        edits.delete(f);delete f.reading;preview=null;saved=false;paint();
+      },'undoLine');
+    }
+    pager();
+    if(out.querySelector('.wordAudio'))$('advice').textContent=t(
+      'Click an underlined word to hear it in context. Click the time for the full line.',
+      'Нажмите на подчёркнутое слово, чтобы услышать его в контексте. Нажмите на время, чтобы послушать всю фразу.');
+  }
+  function restructure(index,count,replacements,undo=false){
+    const next=editedRows().slice();
+    if(next.length-count+replacements.length>250000)throw Error('capacity');
+    const removed=next.splice(index,count,...replacements);
+    const prior=draft.undo;
+    const pending=!saved&&(draft.changed||!!applied||edits.size>0);
+    stop();
+    openDraft(next);
+    draft.query='';
+    draft.undo=undo?null:{index,count:replacements.length,removed,pending};
+    draft.changed=undo?prior.pending:true;
+    saved=false;
+    const focus=Math.min(index,next.length-1);
+    offset=focus-focus%30;
+    paint();
+    const target=$('notes').querySelectorAll('.draftLine')[focus-offset];
+    target?.querySelector('.seek')?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'nearest'});
+  }
   function editor(row,f,edit){
     if(editing)return;
     if(sequence)finishPlayback();
@@ -647,7 +999,8 @@
     edit.remove();
     row.classList.remove('compact');
     row.querySelector('.showLine')?.remove();
-    const cue=f.cue;
+    const cue=edits.get(f)||f.cue;
+    if(drafting())row.querySelector('.lineText')?.remove();
     const text=add(row,'textarea','');
     text.value=cue?.text??f.speech;
     text.setAttribute('aria-label',t('Subtitle text','Текст субтитра'));
@@ -666,17 +1019,44 @@
     }
     if(f.check?.exact)button(hints,t('Use Whisper text','Слова Whisper'),()=>text.value=f.check.text);
     const warning=add(row,'p','','warn');
-    button(row,t('Apply','Применить'),()=>{
+    const commit=operation=>{
       try{
         const parsed=readCues('1\n'+start.value+' --> '+end.value+'\n'+text.value.trim());
-        if(parsed.length!==1||parsed[0].end>cached.duration*1000+100)throw Error();
-        const next=parsed[0];
-        const others=editedRows().filter(c=>c!==cue);
-        if(others.some(c=>next.start<c.end&&next.end>c.start) && (next.start!==cue?.start||next.end!==cue?.end))throw Error();
+        if(parsed.length!==1||parsed[0].end>mediaLimit()+(draft?0:100))throw Error('timing');
+        const next=parsed[0],list=editedRows();
+        const moved=next.start!==cue?.start||next.end!==cue?.end;
+        if(moved&&list.some(c=>c!==cue&&next.start<c.end&&next.end>c.start))throw Error('timing');
+        if(drafting()){
+          const at=list.indexOf(cue);
+          if(operation==='split'){
+            const cursor=text.selectionStart-(text.value.length-text.value.trimStart().length);
+            if(at<0||next.start<list[at-1]?.end||next.end>list[at+1]?.start)throw Error('timing');
+            return restructure(at,1,draftEdit.split(next,cursor));
+          }
+          if(operation==='merge'){
+            if(at<0||next.start<list[at-1]?.end)throw Error('timing');
+            if(next.text===cue.text){next.flags=cue.flags;next.priority=cue.priority}
+            return restructure(at,2,[draftEdit.merge(next,list[at+1])]);
+          }
+          if(moved)delete f.reading;
+        }
+        if(draft){next.flags=[];draft.undo=null}
         edits.set(f,next);preview=audit=null;saved=false;
         paint();
-      }catch{warning.textContent=t('Check timing, overlap and text.','Проверьте время, пересечения и текст.')}
-    },'apply');
+      }catch(err){
+        warning.textContent=err.message==='cursor'?t('Place the cursor between two words.','Поставьте курсор между словами.'):
+          err.message==='fit'?t('Use up to two lines of 42 characters and 6.5 seconds.','В реплике должно быть до двух строк по 42 знака и до 6,5 секунды.'):
+          err.message==='capacity'?t('Too many lines for one file.','Слишком много реплик для одного файла.'):
+          t('Check timing, overlap and text.','Проверьте время, пересечения и текст.');
+      }
+    };
+    if(drafting()){
+      const list=editedRows(),index=list.indexOf(cue);
+      button(hints,t('Split at cursor','Разделить по курсору'),()=>commit('split'),'splitLine');
+      if(index+1<list.length)button(hints,t('Merge with next','Объединить со следующей'),()=>commit('merge'),'mergeLine');
+      if(list.length>1)button(hints,t('Remove line','Убрать реплику'),()=>restructure(index,1,[]),'removeLine');
+    }
+    button(row,t('Apply','Применить'),()=>commit('edit'),'apply');
     button(row,t('Cancel','Закрыть'),paint);
     text.focus();
   }
@@ -693,6 +1073,7 @@
     return editedRows().map((c,i)=>(i+1)+'\n'+stamp(c.start)+' --> '+stamp(c.end)+'\n'+c.text+'\n').join('\n');
   }
   $('audit').onclick=async()=>{
+    if(drafting())return reviewDraft();
     if(active||!analysis||!edits.size)return;
     const job=begin('audit');
     try{
@@ -706,12 +1087,16 @@
     finally{if(active===job){stop();paint()}}
   };
   $('save').onclick=()=>{
+    if(active||editing||(!draft&&!analysis))return;
     const body=draftText();
-    const url=URL.createObjectURL(new Blob([body],{type:'application/octet-stream'}));
+    const blob=new Blob([body],{type:'application/x-subrip;charset=utf-8'});
+    if(blob.size>32*1024*1024){problem='capacity';paint();return}
+    const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
-    a.href=url;a.download=sub.name.slice(0,-4)+'.reviewed.srt';a.click();
+    a.href=url;a.download=draft?draft.filename:sub.name.slice(0,-4)+'.reviewed.srt';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
     saved=true;
+    if(draft){draft.changed=false;draft.undo=null}
     paint();
   };
   const peaks=$('peaks');
@@ -723,7 +1108,7 @@
     peaks.setAttribute('aria-valuetext',clock(Math.round(t*1000)));
   }
   function drawWave(){
-    if($('wave').hidden||!cached?.peaks?.length||!analysis)return;
+    if($('wave').hidden||!cached?.peaks?.length||(!analysis&&!draft))return;
     const w=peaks.clientWidth,h=peaks.clientHeight;
     if(!w||!h)return;
     const pixel=Math.min(devicePixelRatio,2);
@@ -743,14 +1128,19 @@
       ctx.fillRect(x,Math.round(h/2)-amplitude,2,amplitude*2);
     }
     ctx.fillStyle='#ff653d';
-    const match=categories().find(([id])=>id===filter)[2];
-    for(const f of analysis.findings){
+    const match=analysis?categories().find(([id])=>id===filter)[2]:f=>f.cue.priority;
+    for(const f of analysis?analysis.findings:draft.items){
       if(edits.has(f)||dismissed.has(f)||!match(f))continue;
-      const x=Math.round((f.from??f.at)*w/(1000*cached.duration));
-      ctx.fillRect(x-1,0,2,h);
-      ctx.fillRect(x-3,0,6,5);
+      const x=Math.round((f.from??f.at??f.cue.start)*w/(1000*cached.duration));
+      if(drafting())ctx.fillRect(x,h-4,2,4);
+      else{
+        ctx.fillRect(x-1,0,2,h);
+        ctx.fillRect(x-3,0,6,5);
+      }
     }
-    const name=t('Click to jump to the closest orange mark. Arrow keys seek. Enter opens the closest finding.',
+    const name=drafting()?t('Click to see the nearest subtitle. Arrow keys seek and Enter jumps to the line.',
+      'Нажмите, чтобы увидеть ближайшую реплику. Стрелки перематывают, Enter открывает реплику.'):
+      t('Click to jump to the closest orange mark. Arrow keys seek. Enter opens the closest finding.',
       'Нажмите, чтобы перейти к ближайшей оранжевой отметке. Стрелки перематывают, Enter открывает замечание.');
     peaks.setAttribute('aria-label',name);
     peaks.title=name;
@@ -764,7 +1154,23 @@
     film.currentTime=Math.min(cached.duration,Math.max(0,t));markPosition();
   }
   function locate(seconds){
-    if(!analysis||active||editing)return;
+    if(active||editing)return;
+    if(drafting()){
+      const ms=seconds*1000;
+      let index=0,best=Infinity;
+      for(const [i,f] of draft.items.entries()){
+        const cue=edits.get(f)||f.cue;
+        const distance=Math.max(0,cue.start-ms,ms-cue.end);
+        if(distance<best){best=distance;index=i}
+      }
+      filter='all';draft.query='';offset=index-index%30;
+      renderDraft();
+      const row=$('notes').querySelectorAll('.draftLine')[index-offset];
+      row?.querySelector('.seek')?.focus({preventScroll:true});
+      row?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(!analysis)return;
     if(sequence)finishPlayback();
     const match=categories().find(([id])=>id===filter)[2];
     let index=-1,distance=Infinity,i=0;
@@ -853,7 +1259,7 @@
     const count=add(summary,'div','','totals');
     add(count,'strong',analysis.matched+' / '+rows.length);
     add(count,'span',t('matching lines','совпадений по тексту'));
-    if(durationMs)add(summary,'small',t('Checked in ','Проверено за ')+(durationMs/1000).toFixed(1)+t(' s',' с'));
+    if(durationMs)add(summary,'small',t('Checked in ','Проверено за ')+elapsedLabel(durationMs));
     if(cached.fallback)add(summary,'p',t('Whisper only. The fast engine could not load. Expect a longer check and approximate timing.','Работает только Whisper. Быстрый движок не загрузился. Проверка займёт больше времени, таймкоды приблизительные.'),'warn');
     if(done)add(summary,'p',t('Reviewed ','Разобрано ')+done+t(' of ',' из ')+all.length,'muted');
     if(checked.length){

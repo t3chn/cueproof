@@ -58,11 +58,14 @@ const cueStudio=(()=>{
       stroke:color==='#ff5a2a'?'#54200d':'#7d7a71','stroke-width':2.5});
   }
   shape(g,'path',{d:'M174 1h15l-7.5 11zM181.5 2v126',stroke:'#1e1d1b','stroke-width':2,fill:'#1e1d1b'});
-  function draw(video){
-    heading.textContent=video?t('Check subtitles against speech','Сверьте субтитры с речью'):
-      t('Compare two versions','Сравните две версии');
-    $('modes').setAttribute('aria-label',t('Check type','Способ проверки'));
-    $('listen').textContent=t('Speech','По речи');
+  function draw(video,creating){
+    heading.textContent=!video?t('Compare two versions','Сравните две версии'):
+      creating?t('Turn speech into subtitles','Создайте субтитры из записи'):
+        t('Check subtitles against speech','Сверьте субтитры с речью');
+    $('modes').setAttribute('aria-label',t('Task','Задача'));
+    $('create').hidden=false;
+    $('create').textContent=t('Create subtitles','Создать субтитры');
+    $('listen').textContent=t('Check subtitles','Проверить субтитры');
     $('diff').textContent=t('Compare files','Сравнить файлы');
     $('lang').setAttribute('aria-label',ru?'Switch to English':'Переключить на русский');
     document.querySelector('.credits summary').textContent=t('Licenses','Лицензии');

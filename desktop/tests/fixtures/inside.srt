@@ -1,0 +1,8 @@
+1
+00:00:00,400 --> 00:00:01,840
+A caption without sound.
+
+2
+00:00:02,150 --> 00:00:03,600
+A second line
+on a separate track.

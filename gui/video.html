@@ -1,4 +1,4 @@
-<nav id="modes"><button id="listen"></button><button id="diff"></button></nav>
+<nav id="modes"><button hidden id="create"></button><button id="listen"></button><button id="diff"></button></nav>
 <section id="videoMode">
 <div class="panel">
 <div class="meter" aria-hidden="true"></div>
@@ -10,6 +10,10 @@
 <button hidden id="hearDemo"></button>
 <button id="options" aria-expanded="false" aria-controls="limits"></button>
 <button id="wipe"></button><button id="scan" disabled></button>
+</div>
+<div id="embedded" hidden>
+<label id="embeddedChoice"><span id="embeddedLabel"></span><select id="embeddedTrack"></select></label>
+<button id="extract"></button><small id="embeddedNote"></small>
 </div>
 <div id="limits" hidden>
 <button id="modelOptions" hidden></button>
@@ -34,6 +38,7 @@
 <div id="tools">
 <button id="verify" hidden></button>
 <button id="askText" hidden></button>
+<button id="draftBack" hidden></button>
 <button id="audit" hidden></button>
 <button id="save" disabled></button>
 </div>

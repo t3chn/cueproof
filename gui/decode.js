@@ -162,6 +162,19 @@ async function decode(track, job, start, end, report) {
 }
 
 async function run(job) {
+  if(job.action==='extract'){
+    try {
+      return embeddedText(job.file,job.selection,(progress,total)=>postMessage({progress,total}));
+    } catch (err) {
+      if(['capacity','emptyTrack','interrupted'].includes(err.message)||err.name==='NotReadableError')throw err;
+      fail('embedded');
+    }
+  }
+  let embedded={tracks:[]};
+  if(job.action==='probe'){
+    try { embedded=embeddedText(job.file); }
+    catch { embedded.unsupported=true; }
+  }
   // A read-ahead failure can happen while the model is busy. Report it
   // immediately instead of treating the last successful packet as EOF.
   const source=new BlobSource(job.file,{maxCacheSize:8*1024*1024,
@@ -169,7 +182,10 @@ async function run(job) {
   const input = new Input({formats:ALL_FORMATS,source});
   try {
     const tracks = await input.getAudioTracks();
-    if (!tracks.length) fail('noaudio');
+    if (!tracks.length) {
+      if(job.action==='probe')return {tracks:[],primary:0,embedded};
+      fail('noaudio');
+    }
     const primary = await input.getPrimaryAudioTrack();
     if (job.action === 'probe') {
       const tracksInfo = await Promise.all(tracks.map(async (t,index) => ({
@@ -177,7 +193,7 @@ async function run(job) {
         bundled:extraCodecs.has(await t.getCodec()),
         supported:extraCodecs.has(await t.getCodec())||await t.canDecode(), channels:await t.getNumberOfChannels()
       })));
-      return {tracks:tracksInfo,primary:Math.max(0,tracks.indexOf(primary))};
+      return {tracks:tracksInfo,embedded,primary:Math.max(0,tracks.indexOf(primary))};
     }
     const track = tracks[job.track] || primary;
     if (!track) fail('noaudio');
@@ -206,6 +222,10 @@ async function run(job) {
     }
     if (!data.words.length) fail('silent');
     return {...data,duration:Math.max(duration,data.audioEnd)};
+  } catch (err) {
+    // A text-only track can be readable even if the audio demuxer fails.
+    if(job.action==='probe'&&embedded.tracks.length)return {tracks:[],primary:0,embedded,audioError:'codec'};
+    throw err;
   } finally { input.dispose(); }
 }
 
@@ -214,7 +234,7 @@ self.onmessage=async ({data})=>{
     const result=await run(data);
     postMessage({result},result.pcm ? [result.pcm.buffer] : result.peaks ? [result.peaks.buffer] : []);
   } catch (err) {
-    const known=['noaudio','codec','rate','gap','silent','offline','pack','media','interrupted'];
+    const known=['noaudio','codec','rate','gap','silent','offline','pack','media','interrupted','capacity','embedded','emptyTrack'];
     const stale=['NotReadableError','NotFoundError'].includes(err?.name);
     postMessage({error:stale?'interrupted':known.includes(err?.message)?err.message:'decode'});
   }

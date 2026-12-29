@@ -4,6 +4,12 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      desktop_draft:
+        description: Numeric ID of an existing Desktop draft for this exact commit (blank runs tests only)
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -28,7 +34,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tests/listening.cjs
+          node --test desktop/tests/alignment.cjs desktop/tests/text-rules.cjs desktop/tests/listening.cjs desktop/tests/drafting.cjs
+          python -B desktop/tests/verify-stage.py
+          python -B desktop/tests/release-stage.py
           python -B research/verify_listening.py
       - name: Test desktop launcher and connectors without accounts
         env:
@@ -121,17 +129,99 @@ jobs:
           path: cueproof-v*-*.${{ matrix.extension }}
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && inputs.desktop_draft != '' &&
+       github.repository == 't3chn/cueproof' && github.ref == 'refs/heads/main' &&
+       github.actor == 't3chn' && github.triggering_actor == 't3chn')
     needs: [build, desktop]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: >-
+          ${{ fromJSON(github.event_name == 'push' && '["ubuntu-24.04"]' ||
+                       '["macos-15","windows-2022","ubuntu-24.04","ubuntu-24.04-arm"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          node-version: '24'
       - uses: actions/download-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: interface
+          path: target
+      - name: Build the native speech engine
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GGML_NATIVE: 'OFF'
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          export RUSTUP_TOOLCHAIN=1.101.0
+          echo "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" >> "$GITHUB_ENV"
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path desktop/Cargo.toml
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            export RUSTFLAGS="--remap-path-prefix=$PWD=/src --remap-path-prefix=$HOME=/build"
+            export CFLAGS="-ffile-prefix-map=$PWD=/src -ffile-prefix-map=$HOME=/build"
+            export CXXFLAGS="$CFLAGS"
+          fi
+          cargo build --locked --offline --release --manifest-path desktop/Cargo.toml --target-dir target/desktop/build
+          mkdir -p target/speech
+          cp speech/package.json speech/package-lock.json target/speech/
+          npm ci --prefix target/speech --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Prepare the browser test
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/desktop/browsers
+        run: |
+          set -euo pipefail
+          npm install --prefix target/gui-tools --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == ARM64 ]]; then
+            node target/gui-tools/node_modules/playwright-core/cli.js install chromium --only-shell
+            shell=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name headless_shell -print -quit)
+            test -x "$shell"
+            echo "CHROMIUM_EXECUTABLE=$shell" >> "$GITHUB_ENV"
+          fi
+      - name: Package and test creation, extraction and correction
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PYTHONUTF8: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then node scripts/desktop-icon.cjs; fi
+          python -B scripts/desktop_release.py build
+      - name: Upload only the checked package to its matching draft
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.desktop_draft }}
+          PYTHONUTF8: '1'
+        run: python -B scripts/desktop_release.py stage
+      - uses: actions/download-artifact@v7
+        if: github.event_name == 'push'
         with:
           path: dist
           merge-multiple: true
       - name: Publish release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -302,3 +302,47 @@ footer>span:last-child{font:12px/1.5 var(--mono);white-space:nowrap}
 #modelJump::after{content:" →"}
 #modelJump:hover{background:#ffddc5}
 @media(forced-colors:active){#modelJump{border:1px solid ButtonText}}
+
+/* A single recording can supply either speech or a separate text track. */
+.creating .pair{grid-template-columns:minmax(0,1fr)}
+.creating .pair .drop[hidden]{display:none}
+.creating:not(.reviewing) .pair .drop{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px 22px;
+  grid-template-areas:"icon name mark" "icon info mark" "icon fmt mark";padding:clamp(28px,5vw,62px) clamp(20px,5vw,64px)}
+.creating:not(.reviewing) .fileArt{margin:0}
+.creating:not(.reviewing) .fileArt svg{width:54px;height:54px}
+#embedded:not([hidden]){display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 6px 17px;border-top:1px solid #474742}
+#embeddedNote{font:400 14px/1.4 var(--sans);color:#d1d0c9}
+#extract,#draftBack{background:var(--surface);color:var(--ink);font:600 14px/1.3 var(--sans);padding:11px 14px}
+#draftBack{border:1px solid #c2bfb4}
+#extract:hover,#draftBack:hover{background:var(--peach)}
+.draftNotice{font-size:14px;color:#8d3515;line-height:1.45}
+.draftLine .cueNumber,.draftLine .endTime{font:13px/1.4 var(--mono);color:var(--muted)}
+.draftLine .cueNumber{margin-left:auto}
+.draftLine .lineText{font-size:18px;line-height:1.37;margin:12px 0}
+.draftLine .warn{font-size:14px}
+.draftLine .reviewHead{gap:10px}
+.creating #tools #save{order:-1}
+@media(max-width:800px){
+  #modes{order:3;flex:1 0 100%}
+  header{flex-wrap:wrap}
+  #modes button,#modes button[aria-pressed=true]{flex:1;line-height:1.2}
+}
+@media(max-width:565px){
+  #modes button,#modes button[aria-pressed=true]{padding:8px 3px;font-size:13px}
+  .creating:not(.reviewing) .pair .drop{padding:22px 15px;gap:5px 10px}
+  .creating:not(.reviewing) .fileArt svg{width:29px;height:29px}
+  .creating:not(.reviewing) .pair .drop small{font-size:11px}
+  #embedded .pickField{justify-content:space-between;flex:1 0 100%}
+  #extract{width:100%}
+  .draftLine .reviewHead{gap:6px}
+  .draftLine .reviewHead .seek,.draftLine .endTime{font-size:12px}
+}
+.draftSearch{display:block;width:100%;min-width:0;padding:11px 13px;margin:12px 0;
+  background:var(--surface);border:1px solid #c6c3b7;border-radius:10px;font:inherit}
+.priorityLine .warn:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--signal);vertical-align:2px;margin-right:6px}
+.draftLine .editTools{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.draftLine .editTools button{margin:0;font-size:13px}
+.draftLine .removeLine{color:#98320d}
+.restoreDraft{display:block;width:max-content;background:var(--peach);color:var(--ink);font-weight:600;
+  padding:9px 12px;font-size:14px;margin-top:9px}

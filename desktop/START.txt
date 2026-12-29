@@ -1,10 +1,22 @@
-Cueproof Desktop · Local preview
+Cueproof Desktop · Local subtitle editor
 
 Распакуйте весь архив. Откройте Cueproof в папке приложения.
 Все модели для работы без интернета уже внутри.
 Приложение откроется в браузере. Адрес 127.0.0.1 ведёт на этот компьютер.
 
-1. Нажмите «Открыть пример». Найдите пропуск, задержку и заменённое слово.
+Есть только запись?
+1. Нажмите «Создать субтитры». Выберите видео или аудио и язык речи.
+2. Нажмите «Создать субтитры» под записью. Дождитесь черновика.
+3. Нажмите на время, чтобы послушать фразу. «Исправить» меняет её текст и время.
+4. Выберите «Скачать SRT». Сохраните файл перед закрытием вкладки.
+
+«Извлечь дорожку» берёт готовый текст из видео без распознавания.
+«Перепроверить с Whisper» слушает выбранный фрагмент второй моделью.
+«Проверить по речи» сверяет черновик с уже распознанными словами.
+Такая сверка может пропустить ошибку первой модели. Проверьте имена и числа на слух.
+
+Есть запись и готовые субтитры?
+1. Нажмите «Проверить субтитры». В «Открыть пример» есть пропуск, задержка и замена.
 2. Для своей записи выберите видео и субтитры SRT в UTF-8. Укажите язык речи.
 3. Нажмите «Проверить видео». Нажмите время рядом с замечанием, чтобы послушать.
 4. Если сомневаетесь, выберите «Перепроверить». Whisper услышит только фрагмент.
@@ -43,7 +55,19 @@ Extract the whole archive and open Cueproof. Keep the resources folder beside it
 All models for offline review are included.
 The page at 127.0.0.1 is served by your computer. The files stay on your device.
 
-1. Choose "Try a sample" to hear a missing phrase, a timing issue and a changed word.
+Only have a recording?
+1. Choose "Create subtitles". Add a video or audio file and pick the spoken language.
+2. Click "Create subtitles" below the file. Wait for the draft.
+3. Click a time to play that line. Choose "Edit" to adjust its text or timing.
+4. Click "Download SRT" before closing the tab.
+
+"Extract track" reads existing text from the video without listening to the audio.
+"Ask Whisper" runs a second local model on the chosen excerpt.
+"Check against speech" compares a generated draft with the original transcript.
+This can miss errors made by the first model. Listen for names and numbers.
+
+Already have a recording and subtitles?
+1. Choose "Check subtitles". Try the sample to hear a missing phrase, a timing issue and a changed word.
 2. Select a video and a UTF-8 SRT. Set the spoken language and audio track.
 3. Check the video. Click a time in the report to hear that passage.
 4. Unsure? Use "Check again" to have Whisper listen to that passage.
