@@ -120,7 +120,13 @@ const cueUsage=(()=>{
   };
   $('usage').onclick=show;
   $('usageClose').onclick=$('usageCancel').onclick=()=>dialog.close();
-  dialog.onclose=()=>{consent.checked=false;go.disabled=true};
+  dialog.onclose=()=>{
+    if(dialog.open)return;
+    consent.checked=false;
+    go.disabled=true;
+    // WebKit does not focus buttons on pointer activation.
+    $('usage').focus({preventScroll:true});
+  };
   cuePickers.sync(dialog);
   return {draw,example,record};
 })();

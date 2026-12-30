@@ -12,7 +12,7 @@ session(async p=>{
   const requests=[];
   await p.context().route(root+'**',route=>{
     const r=route.request();
-    requests.push([r.method(),r.url().split('#')[0],r.headers().referer,r.postData()]);
+    requests.push([r.method(),r.url().split('#')[0],r.headers().referer??'',r.postData()]);
     return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Offline test</title>'});
   });
   async function openTab(trigger,lang){
@@ -21,7 +21,7 @@ session(async p=>{
     await trigger();
     const tab=await pending;
     await tab.waitForURL(url=>url.href.startsWith(root+'?lang='+lang+'#'),{waitUntil:'domcontentloaded',timeout:15000});
-    assert.deepEqual(requests.slice(index),[['GET',root+'?lang='+lang,undefined,null]]);
+    assert.deepEqual(requests.slice(index),[['GET',root+'?lang='+lang,'',null]]);
     assert.equal(await tab.evaluate(()=>window.opener===null&&!document.referrer),true);
     const fragment=new URL(tab.url()).hash;
     await tab.close();
@@ -54,7 +54,7 @@ session(async p=>{
   await p.check('#usageConsent');
   await p.keyboard.press('Escape');
   assert.equal(await p.isVisible('#usageDialog'),false);
-  assert.equal(await p.evaluate(()=>document.activeElement.id),'usage');
+  await p.waitForFunction(()=>document.activeElement.id==='usage',null,{timeout:3000});
   assert.deepEqual(requests,[]);
   assert.equal(await openTab(()=>p.locator('#feedback').press('Enter'),'ru'),'#feedback');
 
