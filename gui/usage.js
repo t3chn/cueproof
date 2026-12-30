@@ -124,8 +124,10 @@ const cueUsage=(()=>{
     if(dialog.open)return;
     consent.checked=false;
     go.disabled=true;
-    // WebKit does not focus buttons on pointer activation.
-    $('usage').focus({preventScroll:true});
+    // WebKit can leave focus on the body. A delayed close event must not
+    // override a deliberate focus change made since the dialog disappeared.
+    const active=document.activeElement;
+    if(!active||active===document.body||dialog.contains(active))$('usage').focus({preventScroll:true});
   };
   cuePickers.sync(dialog);
   return {draw,example,record};

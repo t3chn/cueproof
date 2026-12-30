@@ -17,9 +17,7 @@ session(async p=>{
   });
   async function openTab(trigger,lang){
     const index=requests.length;
-    const pending=p.context().waitForEvent('page',{timeout:15000});
-    await trigger();
-    const tab=await pending;
+    const [tab]=await Promise.all([p.context().waitForEvent('page',{timeout:15000}),trigger()]);
     await tab.waitForURL(url=>url.href.startsWith(root+'?lang='+lang+'#'),{waitUntil:'domcontentloaded',timeout:15000});
     assert.deepEqual(requests.slice(index),[['GET',root+'?lang='+lang,'',null]]);
     assert.equal(await tab.evaluate(()=>window.opener===null&&!document.referrer),true);
@@ -56,6 +54,17 @@ session(async p=>{
   assert.equal(await p.isVisible('#usageDialog'),false);
   await p.waitForFunction(()=>document.activeElement.id==='usage',null,{timeout:3000});
   assert.deepEqual(requests,[]);
+  // The browser queues close. Moving to feedback before it fires must not
+  // redirect the next keystroke to the button that opened the dialog.
+  assert.equal(await p.evaluate(async()=>{
+    const dialog=document.querySelector('#usageDialog');
+    document.querySelector('#usage').click();
+    const closed=new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+    dialog.close();
+    document.querySelector('#feedback').focus();
+    await closed;
+    return document.activeElement.id;
+  }),'feedback');
   assert.equal(await openTab(()=>p.locator('#feedback').press('Enter'),'ru'),'#feedback');
 
   // A cancelled comparison, a built-in example and a mixed pair never count as real work.
