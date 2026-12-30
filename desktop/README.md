@@ -2,21 +2,21 @@
 
 **Only have a recording?** [Create timed subtitles](#create-subtitles-from-one-recording) from video or audio. **Already have an SRT?** [Check it against the recording](#check-your-own-recording) and save a corrected copy.
 
-[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
+[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html)
 
 ## Download Cueproof Desktop
 
-- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
-- [**Windows** · 406 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
-- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-0.4.1-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
+- [**Mac** · 409 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-macos-arm64.zip) for Apple Silicon, macOS 14 or later. Unzip and open **Cueproof.app**.
+- [**Windows** · 406 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-windows-x64.zip) for Windows 10 or 11 on Intel or AMD. Choose **Extract All** and open **Cueproof.exe** in the extracted folder.
+- [**Linux** · 419 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-x64.tar.gz) for Intel or AMD, or [**Linux ARM64** · 416 MB](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-arm64.tar.gz). Extract the entire folder and open **Cueproof**.
 
 The app opens a browser tab on your computer. Your recording stays on the device. Both speech models are included. You can create and check subtitles offline without an account or subscription.
 
-[Desktop 0.4.1](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.1) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/SHA256SUMS)
+[Desktop 0.4.2](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.2) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/SHA256SUMS)
 
 **Mac won’t open the app?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
 
-**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html), open it in your browser and click **Try an example** (**Example** on small screens). Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
+**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html), open it in your browser and click **Try an example** (**Example** on small screens). Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
 
 ## Create subtitles from one recording
 
@@ -70,7 +70,7 @@ The test combined 1,842 English speech recordings with a generated picture in a 
 
 A consistent offset across the recording can be corrected in one step. Check the beginning and end before saving. If an offset would move captions outside the recording, the app leaves them in place.
 
-For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Use **Desktop 0.4.1** to create or check subtitles from a recording.
+For two subtitle exports or a WhisperX reference, choose **Compare files**. That comparison is also available in the [public v0.3.1 release](https://github.com/t3chn/cueproof/releases/tag/v0.3.1). Use **Desktop 0.4.2** to create or check subtitles from a recording.
 
 ## Check the wording
 
@@ -113,6 +113,17 @@ Codex only sees the lines you send. **Where Cueproof is unsure** can add new sug
 For one line, choose **Ask a model** next to it. The service receives the selected readings and instructions. Audio and video stay on this computer. **Stop** keeps completed replies and cancels later requests. A request already sent can still count toward usage.
 
 [Connection formats, privacy and verification](CONNECTORS.md) · [Live Codex results](../research/2026-12-29-codex.md) · [Local model results](../research/2026-12-28-connectors.md)
+
+## Feedback and privacy
+
+Choose **Talk to us** to report a problem, ask a question or suggest a change. A form opens on the website. The app attaches no files or diagnostic report.
+
+**Share usage summary** opens a local preview. You can close it and keep working offline.
+
+- Each action appears once for this window. Trying a built-in example is listed separately. Saving means you asked the app to save a copy. The app cannot tell if your browser finished writing the file.
+- The preview shows the version and platform. You choose whether to tell us where you heard about Cueproof and whether you have used it before.
+- Expand **Exact data and one-time report ID** to see every field. It contains no filenames, subtitles, recordings, error messages or device ID.
+- To share, allow the website to open, then confirm there. If the tab did not open, retry from the same app window. The same one-time number prevents double counting. After a reload, finish in the website tab if it is still open.
 
 ## What to expect
 

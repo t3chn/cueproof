@@ -1,12 +1,12 @@
 # Ear vs Subs · Ухо против титров
 
-[Download the game / Скачать игру](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html) · [Desktop guide](../desktop/README.md) · [Инструкция](../desktop/README.ru.md)
+[Download the game / Скачать игру](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html) · [Desktop guide](../desktop/README.md) · [Инструкция](../desktop/README.ru.md)
 
 Open the saved HTML file in a modern browser. Switch **EN / RU** to play a different set of three recordings. Pick the subtitle you hear. After the last round, listen to a missed line, save your score or send a copy of the game to a friend. **Get Cueproof** takes you straight to the two Desktop workflows.
 
 Откройте скачанный HTML двойным щелчком. Нажмите **RU** или **EN** и выберите, какие субтитры совпадают с голосом. В каждом языке свои три раунда. Нажмите **Скачать Cueproof**, чтобы сразу перейти к программе. Внизу есть пример с записью и двумя файлами SRT.
 
-[![English game with three rounds of real recorded speech](ear-vs-subs.png)](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.1/Cueproof-Duel.html)
+[![English game with three rounds of real recorded speech](ear-vs-subs.png)](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html)
 
 The page needs no server. It uses embedded fonts, audio and artwork. It reads the browser language and platform to suggest a download. An explicit language choice is stored locally when available. A challenge file contains the original game, the chosen language and a score from zero to three. It contains no recording from the user. The sample is prepared in advance. Opening the Desktop guide or downloading the application connects to GitHub. The small timecode beside **Voices & credits** reveals a website address on hover or keyboard focus. Touch screens show the address directly. Only activating the link opens the site in a new tab. The link carries no score or page address.
 
