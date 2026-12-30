@@ -51,6 +51,10 @@ session(async p=>{
     await p.waitForSelector('#notes h2');
     assert.equal(await p.locator('#summary .totals strong').innerText(),'3 / 3');
     assert.equal(windows,original);
+    await p.click('#usage');
+    const summary=JSON.parse(await p.textContent('#usagePayload'));
+    assert.deepEqual(summary.actions,['launch','sample'],'No imported-file actions for a demo');
+    await p.click('#usageCancel');
     console.log(lang,'3 edited, 3 matching after export, no additional ASR',result);
     await p.click('#wipe');
   }

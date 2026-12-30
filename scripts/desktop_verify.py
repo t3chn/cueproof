@@ -26,7 +26,8 @@ NAMES = {f'Cueproof-{VERSION}-{key}'+('.tar.gz' if key.startswith('linux-') else
 def verify_ui(resources):
     modules = {
         'index.html': ('connectors.js', 'text-review.js', 'listening.js', 'text-weights.js',
-                       'pickers.js', 'studio.js', 'studio.css', 'video.js', 'video.html', 'draft-edit.js'),
+                       'pickers.js', 'usage.js', 'usage.css', 'usage.html', 'native.js',
+                       'studio.js', 'studio.css', 'video.js', 'video.html', 'draft-edit.js'),
         'decode.js': ('embedded.js', 'decode.js'),
         'review.js': ('alignment.js', 'subtitles.js', 'review.js'),
     }

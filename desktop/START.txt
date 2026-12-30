@@ -50,6 +50,11 @@ Cueproof Desktop · Local subtitle editor
 Нужен современный браузер с поддержкой звуковой дорожки. Подойдут Chrome и Edge.
 Закрытие вкладки завершает приложение. Сохраните изменения перед закрытием.
 
+Идея, ошибка или вопрос? «Написать нам» внизу откроет форму на сайте.
+«Поделиться сводкой» покажет действия в этом окне, версию и платформу.
+Ни имён файлов, ни субтитров, ни записи в сводке нет. Можно просто закрыть окно.
+Для отправки разрешите переход на сайт, затем подтвердите отправку там.
+
 
 Extract the whole archive and open Cueproof. Keep the resources folder beside it.
 All models for offline review are included.
@@ -100,3 +105,8 @@ Check the destination and any fees first. Audio stays on your computer.
 Models can make mistakes. Verify names, numbers and negations by ear.
 Use an up-to-date browser with support for your audio codec, such as Chrome or Edge.
 Save your changes before closing the tab. Closing the tab stops the app.
+
+Have a suggestion, bug or question? “Talk to us” opens a form on the website.
+“Share usage summary” previews this window’s actions, app version and platform.
+It excludes filenames, subtitles and recordings. You can close it at any time.
+To send it, allow the website to open, then confirm on the site.

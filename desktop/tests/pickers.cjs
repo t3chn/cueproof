@@ -95,7 +95,7 @@ session(async p=>{
   await key('Enter');
   assert.equal(await value('modelProvider'),'builtin');
   await key('Escape');
-  assert.ok(await p.locator('dialog').isVisible());
+  assert.ok(await p.locator('#modelDialog').isVisible());
   assert.equal(await current(),'modelProvider-picker');
   await menu('modelProvider').click();
   await key('Tab');
@@ -159,7 +159,7 @@ session(async p=>{
   await menu('modelAuth').click();
   await key('Escape');
   await key('Escape');
-  await p.locator('dialog').waitFor({state:'detached'});
+  await p.locator('#modelDialog').waitFor({state:'detached'});
   assert.equal(await current(),'modelOptions');
   assert.deepEqual(traffic,['/connectors/providers']);
   console.log('OK. Keyboard, pointer, focus, 12 widths, 2500 models, no sign-in or remote calls.');

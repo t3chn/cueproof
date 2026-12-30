@@ -99,5 +99,10 @@ session(async p=>{
   const track=await download('text-only');
   assert.deepEqual(track.cues,readCues(fs.readFileSync(fixture('inside.srt'),'utf8')));
   assert.equal(scans.length,count,'A text track requires no ASR');
+  await p.click('#usage');
+  const summary=JSON.parse(await p.textContent('#usagePayload'));
+  assert.deepEqual(summary.actions,['launch','create','extract','check','export']);
+  assert.equal(summary.source,'unknown');
+  await p.click('#usageCancel');
   console.log('Silent MP4 text extraction OK, 2 cues and no ASR');
 }).catch(e=>{console.error(e);process.exitCode=1});

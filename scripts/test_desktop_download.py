@@ -76,7 +76,7 @@ def exercise(exe, version, output):
         raise ValueError('Unexpected desktop executable version')
     print(result.stdout.decode().strip(), flush=True)
     env = {**os.environ, 'PYTHONUTF8': '1', 'CUEPROOF_QA_DIR': str(output)}
-    for test in ('credits.cjs', 'release.cjs', 'walkthrough.cjs'):
+    for test in ('credits.cjs', 'usage.cjs', 'release.cjs', 'walkthrough.cjs'):
         subprocess.run(['node', 'desktop/tests/' + test, exe], env=env,
                        check=True, timeout=300)
 

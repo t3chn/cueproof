@@ -76,6 +76,7 @@ const cueStudio=(()=>{
   }
   shape(g,'path',{d:'M174 1h15l-7.5 11zM181.5 2v126',stroke:'#1e1d1b','stroke-width':2,fill:'#1e1d1b'});
   function draw(video,creating){
+    cueUsage.draw();
     heading.textContent=!video?t('Compare two versions','Сравните две версии'):
       creating?t('Turn speech into subtitles','Создайте субтитры из записи'):
         t('Check subtitles against speech','Сверьте субтитры с речью');

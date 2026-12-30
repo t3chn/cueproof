@@ -1,7 +1,10 @@
 // The fragment is local to the tab and never sent in URLs or referrers.
 const desk = (()=>{
   const key=location.hash.slice(1)||history.state?.key||'';
-  history.replaceState({key},'',location.pathname);
+  // Preserve only the handoff flag on reload. Never persist the report or its receipt.
+  const offered=history.state?.key===key&&history.state?.usageOffered===true;
+  history.replaceState({key,usageOffered:offered},'',location.pathname);
+  let build=null;
   // A separate streaming request ends with the tab, including on a forced
   // close where neither sendBeacon nor an unload handler is reliable.
   let view=null;
@@ -13,6 +16,8 @@ const desk = (()=>{
         const response=await fetch('/watch',{method:'POST',headers:{'X-Cueproof':key},
           credentials:'omit',redirect:'error',signal:current.signal});
         if(!response.ok)break;
+        build=Object.freeze({version:response.headers.get('x-cueproof-version'),
+          platform:response.headers.get('x-cueproof-platform')});
         const stream=response.body.getReader();
         while(!(await stream.read()).done)retry=0;
       }catch{if(current.signal.aborted)return}
@@ -57,7 +62,7 @@ const desk = (()=>{
     if(!response.ok||!value)throw Error(value?.error||'session');
     return value;
   }
-  return {decode,connector,review:(params,signal)=>job('review',params,signal)};
+  return {get build(){return build},decode,connector,review:(params,signal)=>job('review',params,signal)};
 })();
 
 async function recognize(file,language,signal,progress){

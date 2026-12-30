@@ -69,6 +69,18 @@ impl Drop for View {
         }
     }
 }
+// Report the actual executable, even when the browser runs under translation.
+// The existing local lease provides this metadata without an extra request.
+fn build_platform() -> &'static str {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "macos-arm64",
+        ("windows", "x86_64") => "windows-x64",
+        ("linux", "x86_64") => "linux-x64",
+        ("linux", "aarch64") => "linux-arm64",
+        _ => "unknown",
+    }
+}
+
 async fn watch(State(app): State<Shared>) -> Response {
     app.last.lock().unwrap().views += 1;
     let beats = futures_util::stream::unfold((View(app), false), |(view, started)| async move {
@@ -80,7 +92,16 @@ async fn watch(State(app): State<Shared>) -> Response {
             (view, true),
         ))
     });
-    Response::new(Body::from_stream(beats))
+    let mut response = Response::new(Body::from_stream(beats));
+    response.headers_mut().insert(
+        "x-cueproof-version",
+        HeaderValue::from_static(env!("CARGO_PKG_VERSION")),
+    );
+    response.headers_mut().insert(
+        "x-cueproof-platform",
+        HeaderValue::from_static(build_platform()),
+    );
+    response
 }
 
 async fn guard(State(app): State<Shared>, req: Request, next: Next) -> Response {

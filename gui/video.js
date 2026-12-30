@@ -8,6 +8,14 @@
   let playback=0,pauseAt=0,primary=0,trackCount=0,applied=0,saved=false,editing=false;
   let mediaProblem='',audit=null;
   let creating=false,draft=null,unknownTrack=false;
+  function completed(action){
+    if(native)cueUsage.record(action,media,!draft&&!creating?sub:null);
+  }
+  function failed(job,err){
+    if(active!==job||job.signal.aborted)return;
+    problem=err.message;
+    completed('error');
+  }
   const drafting=()=>!!draft&&!analysis;
   const limitMs=()=>Math.round((cached?.duration||(Number.isFinite(film.duration)?film.duration:0))*1000);
   const mediaLimit=()=>draft?.embedded?Math.max(limitMs(),rows.at(-1)?.end||0):limitMs();
@@ -142,6 +150,7 @@
         '1\n00:00:00,030 --> 00:00:01,390\nКогда вы звоните кому-то\n\n2\n00:00:03,960 --> 00:00:05,200\nвы используете компас.':
         '1\n00:00:00,050 --> 00:00:01,410\nWhen you call someone\n\n2\n00:00:04,360 --> 00:00:06,120\nyou are using a radio.';
       const titles=new File([text],stem+'.srt');
+      if(native)cueUsage.example(sample,titles);
       const reading=select(0,sample);
       if(!creating)select(1,titles);
       await reading;
@@ -197,7 +206,11 @@
       $('trackRow').hidden=trackCount<=1;
       setChannels();
     }catch(err){
-      if(probe===job)mediaProblem=err.message;
+      if(probe===job){
+        mediaProblem=err.message;
+        // A silent movie can still have a usable subtitle track.
+        if(!$('embeddedTrack').options.length)completed('error');
+      }
     }finally{
       if(probe===job){probe=null;paint()}
     }
@@ -220,6 +233,7 @@
       if(!file.size||!/\.srt$/i.test(file.name)||file.size>32*1024*1024)problem='subtitle';
       else sub=file;
     }
+    if(problem&&native)cueUsage.record('error',file);
     const reading=i===0&&native&&media?inspectTracks():null;
     paint();
     return reading;
@@ -238,7 +252,7 @@
         select(0,movie);
         if(media===movie)select(1,files.find(f=>f!==movie));
       }else if(files.length===1)select(native&&/\.srt$/i.test(files[0].name)?1:i,files[0]);
-      else{problem='one';paint()}
+      else{problem='one';if(native)cueUsage.record('error');paint()}
     };
   }
   $('wipe').onclick=()=>{
@@ -366,7 +380,8 @@
       saved=false;edits.clear();applied=0;creating=true;
       draft={embedded,language,filename,changed:false,ms:Math.round(performance.now()-start)};
       openDraft(next);
-    }catch(err){if(active===job)problem=err.message}
+      completed(embedded?'extract':'create');
+    }catch(err){failed(job,err)}
     finally{
       if(active===job){
         stop();paint();
@@ -391,7 +406,9 @@
       draft.undo=null;
       edits.clear();applied=0;
       durationMs=Math.round(performance.now()-start);
-    }catch(err){if(active===job)problem=err.message}
+      completed(draft.reviewed?'recheck':'check');
+      draft.reviewed=true;
+    }catch(err){failed(job,err)}
     finally{
       if(active===job){
         stop();paint();
@@ -428,9 +445,12 @@
       }
       await listenOnce(job,start);
       await analyze(job,next);
-      if(shift){applied+=shift;saved=false}
-      if(!repeat)durationMs=Math.round(performance.now()-start);
-    }catch(err){if(active===job)problem=err.message}
+      if(shift){applied+=shift;saved=false;completed('edit')}
+      if(!repeat){
+        durationMs=Math.round(performance.now()-start);
+        completed('check');
+      }
+    }catch(err){failed(job,err)}
     finally{
       if(active===job){
         stop();paint();
@@ -472,7 +492,7 @@
       await textReview.quick(clips,job.signal,(n,total)=>{
         if(active===job)showProgress(n,total,start,'verify');
       });
-    }catch(err){if(active===job)problem=err.message}
+    }catch(err){failed(job,err)}
     finally{if(active===job){stop();paint()}}
   }
   async function verify(items){
@@ -495,7 +515,7 @@
           }
           showProgress(i,n,start,'verify');
         });
-    }catch(err){if(active===job)problem=err.message}
+    }catch(err){failed(job,err)}
     finally{
       if(active===job){stop();paint()}
     }
@@ -728,7 +748,7 @@
     if(document.hidden&&sequence)finishPlayback();
   });
   document.addEventListener('keydown',event=>{
-    if(!sequence||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+    if(!sequence||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||event.target.closest?.('dialog'))return;
     if(event.key==='Escape'||event.code==='Space'&&event.target===document.body){
       event.preventDefault();
       finishPlayback();
@@ -818,7 +838,7 @@
           if(active!==job||!check)return;
           item.reading=check.words.map(w=>w.word).join(' ').trim();
         });
-    }catch(err){if(active===job)problem=err.message}
+    }catch(err){failed(job,err)}
     finally{if(active===job){stop();paint()}}
   }
   function lineCount(n){
@@ -980,6 +1000,7 @@
     draft.query='';
     draft.undo=undo?null:{index,count:replacements.length,removed,pending};
     draft.changed=undo?prior.pending:true;
+    if(!undo)completed('edit');
     saved=false;
     const focus=Math.min(index,next.length-1);
     offset=focus-focus%30;
@@ -1042,6 +1063,7 @@
         }
         if(draft){next.flags=[];draft.undo=null}
         edits.set(f,next);preview=audit=null;saved=false;
+        if(moved||next.text!==cue?.text)completed('edit');
         paint();
       }catch(err){
         warning.textContent=err.message==='cursor'?t('Place the cursor between two words.','Поставьте курсор между словами.'):
@@ -1081,19 +1103,23 @@
       // mutate the draft, the review queue or its undo history.
       const next=readCues(draftText());
       const result=await compareRows(job,next);
-      if(active===job)audit={matched:result.matched,total:next.length,count:result.findings.length,
-        first:result.findings.slice(0,3)};
-    }catch(err){if(active===job)problem=err.message}
+      if(active===job){
+        audit={matched:result.matched,total:next.length,count:result.findings.length,
+          first:result.findings.slice(0,3)};
+        completed('recheck');
+      }
+    }catch(err){failed(job,err)}
     finally{if(active===job){stop();paint()}}
   };
   $('save').onclick=()=>{
     if(active||editing||(!draft&&!analysis))return;
     const body=draftText();
     const blob=new Blob([body],{type:'application/x-subrip;charset=utf-8'});
-    if(blob.size>32*1024*1024){problem='capacity';paint();return}
+    if(blob.size>32*1024*1024){problem='capacity';completed('error');paint();return}
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
     a.href=url;a.download=draft?draft.filename:sub.name.slice(0,-4)+'.reviewed.srt';a.click();
+    completed('export');
     setTimeout(()=>URL.revokeObjectURL(url),10000);
     saved=true;
     if(draft){draft.changed=false;draft.undo=null}

@@ -1,0 +1,36 @@
+.support{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap;margin:0 0 10px}
+.support button{font:550 14px/1.45 var(--sans);padding:6px 0;color:var(--muted);border-radius:3px}
+.support button:hover:not(:disabled){color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#usageDialog{width:min(510px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:24px 26px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 22px 92px #1c191532;font:15px/1.45 var(--sans);overscroll-behavior:contain}
+#usageDialog::backdrop{background:#201d1980}
+.usageHead,.usageFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.usageHead h2{font:680 26px/1.12 var(--sans);letter-spacing:-.04em}
+#usageClose{flex:none;width:34px;height:34px;border-radius:50%;background:var(--paper);padding:0;font:400 24px/1 var(--sans)}
+#usageNote{margin-top:10px;color:#504e47}
+#usageBuild{margin-top:14px;font:12px/1.45 var(--mono);color:#59574d}
+#usageActions{display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:8px 0 16px;padding:0}
+#usageActions li{font-size:13px;font-weight:550;padding:4px 9px;border-radius:6px;background:var(--peach)}
+#usageDialog .usageField{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-weight:580}
+.usageField .pickButton{justify-content:space-between;width:100%;max-width:100%}
+.usageChoice{display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:13px 0}
+.usageChoice input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink);flex:none;cursor:inherit}
+.usageData{border-block:1px dashed #bbb7ab;padding:0;font-size:14px}
+.usageData summary{padding:10px 0;font-weight:550;cursor:pointer}
+.usageData[open]{padding-bottom:10px}
+#usagePayload{margin:6px 0 0;color:#45433a;background:var(--paper);border-radius:8px;padding:10px 12px;
+  font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.usageFoot{margin-top:18px}
+.usageFoot button{padding:11px 14px;border:1px solid var(--line)}
+#usageContinue{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+#usageContinue:hover:not(:disabled){background:#45433a}
+#usageContinue:disabled{border-color:#e3e1d9;background:#e3e1d9;color:#66645b;cursor:default}
+#usageClose:hover,#usageCancel:hover{background:#efede7}
+@media(max-width:490px){
+  #usageDialog{padding:18px 16px;font-size:14px}
+  .usageHead h2{font-size:23px}
+  .usageFoot{gap:8px;flex-wrap:wrap-reverse}
+  .usageFoot button{flex:1 0 auto;max-width:100%;padding:11px 10px}
+  .support{gap:0 15px}
+}

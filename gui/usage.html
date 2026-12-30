@@ -1,0 +1,26 @@
+<div class="support">
+  <button id="feedback" type="button"></button>
+  <button id="usage" type="button" aria-haspopup="dialog" aria-controls="usageDialog"></button>
+</div>
+<dialog id="usageDialog" aria-labelledby="usageTitle" aria-describedby="usageNote">
+  <div class="usageHead">
+    <h2 id="usageTitle"></h2>
+    <button id="usageClose" type="button" autofocus>×</button>
+  </div>
+  <p id="usageNote"></p>
+  <div id="usageForm">
+    <p id="usageBuild"></p>
+    <ul id="usageActions"></ul>
+    <label class="usageField"><span id="usageSourceLabel"></span><select id="usageSource"></select></label>
+    <label class="usageChoice"><input id="usageReturn" type="checkbox" autocomplete="off"><span></span></label>
+    <details class="usageData">
+      <summary id="usageDataLabel"></summary>
+      <pre id="usagePayload" dir="ltr" aria-labelledby="usageDataLabel"></pre>
+    </details>
+    <label class="usageChoice"><input id="usageConsent" type="checkbox" autocomplete="off"><span></span></label>
+    <div class="usageFoot">
+      <button id="usageCancel" type="button"></button>
+      <button id="usageContinue" type="button" disabled></button>
+    </div>
+  </div>
+</dialog>
