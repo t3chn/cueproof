@@ -1,10 +1,9 @@
 // Follow the built-in demonstration through all three edits, export and re-open.
-const {session}=require('../../scripts/desktop-test.cjs');
+const {session,recognition,assertActions}=require('../../scripts/speech-ui-test.cjs');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 session(async p=>{
-  let windows=0;
-  p.on('request',r=>{if(r.url().endsWith('/listen'))windows++});
+  const {scans,assertNewScans}=recognition(p);
   const family=process.env.FAMILY||'chrome';
   const output=process.env.CUEPROOF_QA_DIR||'target/desktop';
   for(const lang of ['ru','en']){
@@ -13,15 +12,20 @@ session(async p=>{
     const name=(r,e)=>ru?r:e;
     const exact=(parent,text)=>parent.getByRole('button',{name:text,exact:true});
     const rows=p.locator('#notes .finding');
+    const before=await scans();
     await p.click('#hearDemo');
-    await p.waitForSelector('#notes .finding',{timeout:process.env.EMULATED?240000:30000});
+    await p.waitForSelector('#notes .finding',{timeout:process.env.EMULATED?240000:process.argv[2]==='--web'?90000:30000});
     assert.equal(await rows.count(),3);
-    const original=windows;
-    assert.ok(original>0);
+    await assertNewScans(before);
+    const original=await scans();
+    const meter=process.env.CUEPROOF_PLAYER_SINK==='capture'?
+      await require('../../web/tests/monitor.cjs').prepare(p):null;
     for(const i of [0,1,2]){
       const row=rows.nth(i);
+      if(meter)await meter.arm();
       await row.locator('.seek').click();
       await p.waitForFunction(()=>!document.querySelector('#film').paused);
+      if(meter)await meter.finish();
       await p.locator('#film').evaluate(v=>v.pause());
       const edit=i===1?name('Добавить реплику','Add subtitle'):name('Исправить','Edit');
       await exact(row,edit).click();
@@ -50,11 +54,8 @@ session(async p=>{
     await p.click('#scan');
     await p.waitForSelector('#notes h2');
     assert.equal(await p.locator('#summary .totals strong').innerText(),'3 / 3');
-    assert.equal(windows,original);
-    await p.click('#usage');
-    const summary=JSON.parse(await p.textContent('#usagePayload'));
-    assert.deepEqual(summary.actions,['launch','sample'],'No imported-file actions for a demo');
-    await p.click('#usageCancel');
+    assert.equal(await scans(),original);
+    await assertActions(p,['launch','sample']);
     console.log(lang,'3 edited, 3 matching after export, no additional ASR',result);
     await p.click('#wipe');
   }

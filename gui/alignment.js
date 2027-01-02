@@ -424,6 +424,14 @@ function criticalConflict(a,b){
   // counts disagree ("twenty five" vs "35"). Require the same local text.
   if(Math.max(a.length,b.length)<=256&&flaggedTerms(a)&&flaggedTerms(b)){
     const x=rankTokens(a).keys,y=rankTokens(b).keys;
+    // Two real amounts can disagree even when an unrelated proper name
+    // differs too. Require the same local position and unambiguous units.
+    const unit=(k,n)=>measure(k,n)||(/^[%$€£₽]$/u.test(k)?k:'');
+    if(x.length===y.length)for(let i=0;i<x.length-1;i++){
+      if(x[i-1]!==y[i-1]||!/^\d+$/.test(x[i])||!/^\d+$/.test(y[i]))continue;
+      const u=unit(x[i+1],x[i]),v=unit(y[i+1],y[i]);
+      if(u&&v&&(u!==v||x[i]!==y[i]))return true;
+    }
     const skeleton=xs=>xs.map(k=>/^\d+$/.test(k)?'#':k).join(' ');
     if(skeleton(x)===skeleton(y)&&amounts(x).join(' ')!==amounts(y).join(' '))return true;
   }
@@ -1211,15 +1219,146 @@ function boundaryContext(heard,range,covered,end,next,keys){
   return null;
 }
 
+// A formatter can emit fragments of a spoken word and its digits at once.
+// Keep normal codes, signs and suffixes. A repair requires the very same
+// number, an aligned single word and all remaining letters in order.
+function repairedNumber(spoken,printed){
+  if(typeof spoken!=='string'||!/^\p{Ll}{2,24}$/u.test(spoken)||!/\p{Ll}\d/u.test(printed))return;
+  const shape=/^([\p{Ll}\d]+(?:-\p{Ll}+)?)([.,!?;:…]?)$/u.exec(printed);
+  if(!shape||/^\d+-/u.test(printed))return;
+  const word=spoken.replace(/ё/g,'е');
+  const value=smallNumbers.get(word)??inflectedNumbers.get(word)??
+    yearEndings.get(word.replace(/(?:ое|ая|ые|ую)$/u,'ый'));
+  if(!value||shape[1].replace(/\D/g,'')!==String(value))return;
+  const letters=shape[1].replace(/[-\d]/g,'').replace(/ё/g,'е');
+  if(letters.length<2&&!/\d\p{Ll}\d/u.test(shape[1]))return;
+  let next=0;
+  for(const ch of word)if(ch===letters[next])next++;
+  if(next===letters.length)return spoken+shape[2];
+}
+
+// Some four-digit readings end halfway through the spoken amount. Bound
+// the search by the next shared word. Only extend the clock if the whole
+// phrase gives exactly that value. Avoid joining a pair of serial numbers.
+function fullAmount(raw,i,w,next){
+  const digits=/^([1-9]\d{3})[,.:;!?]?$/u.exec(w.word)?.[1];
+  if(!digits||!next||next.start<=w.end||next.start-raw[i].start>5)return;
+  const parts=[];
+  let k=i;
+  while(k<raw.length&&k-i<9&&raw[k].start<next.start-.18){
+    const x=raw[k];
+    if(!/^[a-zа-яё]+$/u.test(x.word)||x.end>next.start||x.end<=x.start||
+       k>i&&(x.start<raw[k-1].end||x.start-raw[k-1].end>1))return;
+    parts.push(x.word.replace(/ё/g,'е'));
+    k++;
+  }
+  const anchor=raw[k];
+  if(parts.length<2||!anchor||Math.abs(anchor.start-next.start)>.18||
+     raw[k-1].end>anchor.start||raw[k-1].start<w.end||anchor.word?.length>64||next.word?.length>64||
+     !/^\p{L}+$/u.test(anchor.word))return;
+  const tail=tokens(next.word);
+  if(tail.length!==1||tail[0]!==anchor.word.toLowerCase().replace(/ё/g,'е'))return;
+  const values=rankTokens(parts).keys;
+  if(values.join('')!==digits)return;
+  if(values.length===1)return k-1;
+  // "seventeen eighty nine" is a year after a month. Leave other
+  // sequences of standalone values to the reviewer.
+  const month=/^(january|february|march|april|may|june|july|august|september|october|november|december)$/;
+  if(values.length===2&&parts.every(t=>/^[a-z]+$/.test(t))&&
+     /^(1\d|20)$/.test(values[0])&&/^[1-9]\d$/.test(values[1])&&month.test(raw[i-1]?.word))return k-1;
+}
+
+// Both drafting and review need the same interpretation. The two model
+// outputs and any imported subtitle are kept intact.
+function numberReadings(raw,printed,bridges){
+  if(!Array.isArray(printed)||printed.length>600000)throw Error('capacity');
+  let i=0,out=printed;
+  const ms=t=>Math.round(t*1000);
+  for(let j=0;j<printed.length;j++){
+    const w=printed[j],next=printed[j+1];
+    if(!w.word||w.word.length>32||w.end<=w.start||!Number.isFinite(w.end)||!/\d/.test(w.word))continue;
+    while(i<raw.length&&raw[i].end<=w.start)i++;
+    const r=raw[i];
+    if(!r||r.start>=w.end||raw[i-1]?.end>r.start||printed[j-1]?.end>w.start||
+       next?.start<w.end)continue;
+    const delta=Math.abs(ms(r.start)-ms(w.start));
+    if(delta>180)continue;
+    let change;
+    if(delta<=80&&Math.abs(ms(r.end)-ms(w.end))<=80&&
+       !(raw[i+1]?.start<Math.max(w.end,r.end))){
+      const word=repairedNumber(r.word,w.word);
+      if(word)change={word};
+    }
+    const last=fullAmount(raw,i,w,next);
+    if(last!==undefined){
+      change={end:raw[last].end};
+      if(bridges)for(let t=i+1;t<=last;t++)bridges.add(ms(raw[t].start));
+    }
+    if(!change)continue;
+    if(out===printed)out=printed.slice();
+    out[j]={...w,...change,numberCheck:true};
+  }
+  return out;
+}
+
 function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
   const lines=cues.map(c=>tokens(c.text));
-  const heard=wordList(words), alt=wordList(formatted);
+  const heard=wordList(words), alt=wordList(numberReadings(words,formatted));
   if(heard.length>600000 || alt.length>600000 || lines.reduce((n,x)=>n+x.length,0)>600000)throw Error('capacity');
   const offset=estimateOffset(cues,lines,heard)||estimateOffset(cues,lines,alt);
   const rawMap=matchRanges(cues,lines,heard,offset);
   const altMap=matchRanges(cues,lines,alt,offset);
   const covered=new Uint8Array(heard.length);
   for(const range of rawMap)if(range)covered.fill(1,range.first,range.last+1);
+  // A repeated first or last word can link a caption across an omitted
+  // phrase. Reopen only speech timed entirely inside an empty SRT interval.
+  // Both readings must agree there and keep the caption anchored on its side.
+  function recoverGap(i,leading,start,end){
+    const adjacent=altMap[leading?i-1:i+1];
+    const keys=lines[i],n=keys.length,cue=cues[i],span=rawMap[i],other=altMap[i];
+    if(!adjacent)return;
+    if(end-start<600||n<4||n>256||Math.abs(offset)>500)return;
+    const from=Math.max(span.first,lower(heard,start)),to=Math.min(span.last+1,lower(heard,end));
+    const count=to-from;
+    if(count<3||count>28||heard[to-1].end-heard[from].start<600||
+       heard[from].start<start+offset||heard[to-1].end>end+offset)return;
+    const peer=lower(alt,start);
+    if(leading?peer<=adjacent.last:peer+count>adjacent.first)return;
+    for(let k=from,j=peer;k<to;k++,j++){
+      const a=heard[k],b=alt[j];
+      if(!b||!a.text||!b.text||a.key!==b.key||a.end>end||b.end>end||
+         a.end<=b.start||b.end<=a.start||Math.abs(a.start-b.start)>100||Math.abs(a.end-b.end)>100||
+         k>from&&a.start-heard[k-1].end>=760)return;
+    }
+    // At most two short sounds may overlap the neighbouring caption.
+    // Keep any longer word, sign, quantity or negation in the original report.
+    const weak=k=>/^\p{L}{1,2}$/u.test(k)&&!polarity(k)&&!numberWords.has(k)&&!measures.has(k);
+    function retained(list,range,gap){
+      const extra=range.last-range.first+1-n;
+      if(extra!==0&&(extra<count||extra>count+2))return;
+      const first=leading?range.first+extra:range.first,last=first+n-1;
+      if(leading?first!==gap+count||list[first].start<end:last+1!==gap||list[last].end>start)return;
+      if(Math.abs(list[first].start+offset-cue.start)>500||
+         Math.abs(list[last].end+offset-cue.end)>500)return;
+      for(let j=count;j<extra;j++){
+        const w=list[leading?first-j-1:last+j+1];
+        if(!weak(w.key)||w.start<start-450||w.end>end+450)return;
+      }
+      // Keep a disputed edge word in the caption. It can carry a negation
+      // or a value. The remaining words are the unambiguous anchor.
+      for(let k=0;k<n;k++){
+        const key=list[first+k].key;
+        if(key===keys[k])continue;
+        if(k!==(leading?0:n-1)||key.length>2||keys[k].length>2)return;
+      }
+      return {first,last,head:0,tail:n-1};
+    }
+    const a=retained(heard,span,from),b=retained(alt,other,peer);
+    if(!a||!b)return;
+    covered.fill(0,from,to);
+    Object.assign(span,a);
+    Object.assign(other,b);
+  }
   const findings=[], shifts=[];
   let matched=0, previousEnd=0;
   for(const [i,cue] of cues.entries()){
@@ -1227,6 +1366,13 @@ function inspectSpeech(cues,{words,duration,audioEnd,formatted=[]},limit,cps){
     const speed=Array.from(plain(cue.text).replace(/\s+/g,' ').trim()).length*1000/(cue.end-cue.start);
     if(speed>cps)codes.push('fast');
     if(cue.end>duration*1000+100)codes.push('past');
+    const range=rawMap[i];
+    if(range&&altMap[i]&&range.last-range.first>=keys.length+2){
+      if(i&&heard[range.first].start+offset<cue.start-600)
+        recoverGap(i,true,previousEnd-offset,cue.start-offset);
+      if(i+1<cues.length&&heard[range.last].end+offset>cue.end+600)
+        recoverGap(i,false,cue.end-offset,cues[i+1].start-offset);
+    }
     if(cue.start<previousEnd)codes.push('overlap');
     previousEnd=Math.max(previousEnd,cue.end);
     const completion=completeTail(cues,lines,i,offset,heard,rawMap,alt,altMap);

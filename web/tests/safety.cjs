@@ -1,0 +1,85 @@
+// Offline error handling and recovery. No user media and no external requests.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {session}=require('./session.cjs');
+const sample='desktop/tests/fixtures/ru.webm';
+const dir=process.env.CUEPROOF_QA_DIR;
+function silence(seconds){
+  const blank=Buffer.alloc(44+seconds*16000*2);
+  blank.write('RIFF');blank.writeUInt32LE(blank.length-8,4);blank.write('WAVEfmt ',8);
+  blank.writeUInt32LE(16,16);blank.writeUInt16LE(1,20);blank.writeUInt16LE(1,22);
+  blank.writeUInt32LE(16000,24);blank.writeUInt32LE(32000,28);blank.writeUInt16LE(2,32);
+  blank.writeUInt16LE(16,34);blank.write('data',36);blank.writeUInt32LE(blank.length-44,40);
+  return {name:'silent.wav',mimeType:'audio/wav',buffer:blank};
+}
+session(async (p,meta)=>{
+ const file=x=>p.setInputFiles('#movie',x);
+ const click=id=>p.click('#'+id);
+ const empty=async()=>{
+   assert.equal(await p.locator('.draftLine,#notes .finding').count(),0);
+   assert.equal(await p.isVisible('#save'),false);
+ };
+ const failed=async pattern=>{
+   await p.waitForFunction(r=>new RegExp(r,'i').test(document.querySelector('#status').innerText),pattern.source);
+   await empty();
+ };
+ await p.screenshot({path:path.join(dir,'home.png')});
+ await click('create');
+ await file('desktop/tests/fixtures/silent.mp4');
+ await failed(/нет звуковой/);
+ assert.ok(await p.isEnabled('#extract'));
+ await click('wipe');
+ await file({name:'truncated.mp4',mimeType:'video/mp4',buffer:Buffer.alloc(48)});
+ await failed(/не удалось|звуковой|не поддерж|поврежд|запись|файл/);
+ assert.ok(await p.isDisabled('#scan'));
+ await click('wipe');
+ await file(silence(52));
+ await click('scan');
+ await failed(/Слова не распознаны/);
+ await click('wipe');
+ // Cancel while the worker is active, then start a new scan in the same tab.
+ await file(sample);
+ await p.selectOption('#voice','ru');
+ const jobs=()=>p.evaluate(()=>window.runs.length);
+ const n=await jobs();
+ await click('scan');
+ await p.waitForFunction(n=>window.runs.length>n,n);
+ const cancel=Date.now();
+ await click('wipe');
+ assert.equal(await p.isVisible('#progress'),false);
+ assert.ok(await p.isEnabled('#scan'));
+ meta.cancelMs=Date.now()-cancel;
+ await empty();
+ await click('scan');
+ await p.waitForSelector('.draftTitle');
+ await p.screenshot({path:path.join(dir,'draft.png')});
+ assert.match(await p.innerText('#notes'),/спутник/iu);
+ const initial=await jobs();
+ await click('audit');
+ await p.waitForSelector('#draftBack');
+ assert.equal(await jobs(),initial);
+ await click('draftBack');
+ const save=p.waitForEvent('download');
+ await click('save');
+ await (await save).saveAs(path.join(dir,'after-cancel.srt'));
+ assert.match(fs.readFileSync(path.join(dir,'after-cancel.srt'),'utf8'),/спутник/iu);
+ await click('wipe');
+ await click('listen');
+ await file(sample);
+ await p.setInputFiles('#subtitle',{name:'broken.srt',mimeType:'application/x-subrip',buffer:Buffer.from('1\nbad --> times\nError\n')});
+ await click('scan');
+ await failed(/нумерацию|время|пустые строки|srt/);
+ assert.equal(await jobs(),initial,'Reject malformed SRT before running a model');
+ await click('wipe');
+ await click('diff');
+ await click('lang');
+ const diff=p.locator('#fileMode input[type=file]');
+ await diff.nth(0).setInputFiles('examples/reference.json');
+ await diff.nth(1).setInputFiles('examples/reference.srt');
+ await click('check');
+ await p.getByText('No issues found').waitFor();
+ await diff.nth(1).setInputFiles('examples/shifted.srt');
+ await click('check');
+ await p.waitForSelector('#output article');
+ assert.match(await p.innerText('#output'),/Late by|late|shift/i);
+ console.log('Silent track, damaged input, cancellation, export, malformed SRT, file matching and offset OK',meta.cancelMs);
+}).catch(e=>{console.error(e.stack.slice(0,570));process.exitCode=1});

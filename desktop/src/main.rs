@@ -4,6 +4,7 @@ mod cli;
 mod connectors;
 mod engine;
 mod server;
+mod speech;
 use engine::{Engine, Language, Pass};
 use std::path::PathBuf;
 

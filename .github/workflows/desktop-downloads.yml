@@ -1,4 +1,4 @@
-name: Check Desktop downloads
+name: Check Desktop 0.4.2 downloads
 on:
   workflow_dispatch:
 permissions:
@@ -20,8 +20,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
+      # Replay Desktop's own quiz using its original sources and final archive sizes.
+      # The current website and the Web beta have a separate download check.
       - uses: actions/checkout@v6
         with:
+          ref: 3f7a7452156c02a0d68368264587337b4b5079eb
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:

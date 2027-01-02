@@ -1,5 +1,7 @@
 (()=>{
   const native=typeof desk!=='undefined';
+  const standalone=native&&desk.standalone;
+  const secondEngine=native&&!standalone;
   const film=$('film'), inputs=[$('movie'),$('subtitle')];
   const stamp=ms=>clock(ms).replace('.',',');
   const edits=new Map(), dismissed=new Set();
@@ -20,7 +22,7 @@
   const limitMs=()=>Math.round((cached?.duration||(Number.isFinite(film.duration)?film.duration:0))*1000);
   const mediaLimit=()=>draft?.embedded?Math.max(limitMs(),rows.at(-1)?.end||0):limitMs();
   const locked=[];
-  const textReview=native?createTextReview(focus=>{
+  const textReview=secondEngine?createTextReview(focus=>{
     if(!analysis||editing||active)return;
     paint();
     if(focus){
@@ -142,9 +144,8 @@
     const job=begin('demo');
     const stem='satellite-'+language;
     try{
-      const res=await fetch('/'+stem+'.wav',{signal:job.signal,credentials:'omit',redirect:'error'});
-      if(!res.ok)throw Error('pack');
-      const sample=new File([await res.blob()],stem+'.wav',{type:'audio/wav'});
+      const blob=await desk.sample(language,job.signal);
+      const sample=new File([blob],stem+'.wav',{type:'audio/wav'});
       job.signal.throwIfAborted();
       const text=language==='ru'?
         '1\n00:00:00,030 --> 00:00:01,390\nКогда вы звоните кому-то\n\n2\n00:00:03,960 --> 00:00:05,200\nвы используете компас.':
@@ -221,12 +222,12 @@
     if(i===0){
       detach();
       if(creating)sub=null;
-      if(!file.size||!/\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a|ogg|flac|aac|opus)$/i.test(file.name))problem='media';
+      if(!file.size||!/\.(mp4|mov|m4v|webm|mkv|mka|wav|mp3|m4a|ogg|flac|aac|opus)$/i.test(file.name))problem='media';
       else{
         media=file;
         link=URL.createObjectURL(media);
         film.src=link;
-        film.classList.toggle('soundOnly',/\.(wav|flac|ogg|m4a|aac|mp3|opus)$/i.test(file.name));
+        film.classList.toggle('soundOnly',/\.(wav|flac|ogg|m4a|mka|aac|mp3|opus)$/i.test(file.name));
       }
     }else{
       creating=false;sub=null;
@@ -480,7 +481,7 @@
     ];
   }
   function remaining(){
-    if(!native||!analysis||cached?.fallback)return [];
+    if(!secondEngine||!analysis||cached?.fallback)return [];
     const match=categories().find(([id])=>id===filter)[2];
     return analysis.findings.filter(f=>match(f)&&!f.check&&!edits.has(f)&&
       !dismissed.has(f)&&verifyWindow(f,cached.duration));
@@ -496,7 +497,7 @@
     finally{if(active===job){stop();paint()}}
   }
   async function verify(items){
-    if(!native||!analysis||active||cached?.fallback)return;
+    if(!secondEngine||!analysis||active||cached?.fallback)return;
     const ranges=verifyRanges(items,cached.duration);
     if(!ranges.length){$('progressNote').textContent=t('Listen to this long passage manually.','Длинный фрагмент лучше проверить на слух.');return}
     const start=performance.now(), job=begin('verify');
@@ -581,6 +582,11 @@
       slot.querySelector('span').textContent=file?.name||t('Choose or drop a file','Выберите или перетащите файл');
       slot.querySelector('small').textContent=i?'SRT':file?(file.size>=1e9?(file.size/1e9).toFixed(2)+' GB':(file.size/1e6).toFixed(1)+' MB'):native?'MP4 · MKV · WebM · MOV · MP3 · WAV':'MP4 · WebM · MOV';
     }
+    if(standalone){
+      $('offline').textContent=t('Offline · Web preview','Офлайн · В браузере');
+      $('privacy').textContent=t('Your files stay on this computer. Local speech recognition with GigaAM.',
+        'Файлы остаются на компьютере. Речь распознаёт встроенная модель GigaAM.');
+    }
     if(textReview){
       $('modelOptions').hidden=creating&&!analysis;
       $('modelOptions').disabled=!!active;
@@ -622,7 +628,8 @@
       codec:t('Audio unavailable. Try Chrome or Edge, an MP4 with AAC, or a WAV.','Не удалось декодировать звук. Попробуйте Chrome или Edge, MP4 с AAC или WAV.'),
       silent:t('No words recognized. Check the language, audio track and volume.','Слова не распознаны. Проверьте язык, дорожку и громкость.'),
       rate:native?t('Use a constant sample rate between 8 and 192 kHz.','Нужна постоянная частота звука от 8 до 192 кГц.'):t('Use a constant sample rate of at least 16 kHz.','Нужна постоянная частота звука от 16 кГц.'),
-      pack:t('Check that the entire archive was extracted, including the models.','Проверьте, что архив распакован целиком, включая модели.'),
+      pack:standalone?t('The browser could not start speech recognition. Close unused tabs and try again in a current desktop browser.',
+        'Не удалось запустить распознавание. Закройте лишние вкладки и повторите в свежей версии браузера на компьютере.'):t('Check that the entire archive was extracted, including the models.','Проверьте, что архив распакован целиком, включая модели.'),
       gap:t('Unexpected jump in the audio timestamps. Check the source file.','Большой разрыв звуковой дорожки. Проверьте исходный файл.'),
       interrupted:t('Could not finish reading the recording. Reopen the original file and try again.','Не удалось дочитать запись. Откройте исходный файл заново и повторите проверку.'),
       bounds:t('The shift would move subtitles outside the video.','При таком сдвиге часть реплик выйдет за границы видео.'),
@@ -644,7 +651,7 @@
       phase==='audit'?t('Checking your edits…','Сверяю правки с речью…'):
       phase==='verify'?t('Checking disputed passages with Whisper…','Перепроверяю спорные фразы с Whisper…'):t('Opening audio and local model…','Открываю звук и локальную модель…'))):'');
     const disputed=remaining();
-    $('verify').hidden=!native||!!cached?.fallback||(!disputed.length&&!secondPass());
+    $('verify').hidden=!secondEngine||!!cached?.fallback||(!disputed.length&&!secondPass());
     $('verify').disabled=!!active&&!secondPass();
     $('verify').textContent=secondPass()?t('Cancel second listen','Остановить перепроверку'):t('Check again with Whisper','Перепроверить с Whisper')+' ('+disputed.length+')';
     $('progressNote').textContent=analysis||draft?(error||(active?$('status').textContent:saved?t('New SRT prepared.','Новый SRT подготовлен.') :'')):'';
@@ -978,7 +985,7 @@
         t('Whisper with context — ','Whisper с контекстом — ')+f.reading:
         t('Whisper could not make out this passage.','Whisper не разобрал этот фрагмент.'),'conclusion draftReading');
       const edit=button(row,t('Edit','Исправить'),()=>editor(row,f,edit),'editLine');
-      if(!draft.embedded&&!cached.fallback&&f.reading===undefined&&cue.end-cue.start<=25000)
+      if(secondEngine&&!draft.embedded&&!cached.fallback&&f.reading===undefined&&cue.end-cue.start<=25000)
         button(row,t('Ask Whisper','Перепроверить с Whisper'),()=>secondReading(f),'again lineWhisper');
       if(current)button(row,t('Undo','Отменить правку'),()=>{
         edits.delete(f);delete f.reading;preview=null;saved=false;paint();
@@ -1541,7 +1548,7 @@
       if(f.codes.includes('shift'))timing(row,f);
       if(f.codes.includes('overlap'))add(row,'p',t('Check for simultaneous speakers.','Проверьте, не говорят ли двое одновременно.'),'muted');
       const edit=button(row,cue?t('Edit','Исправить'):t('Add subtitle','Добавить реплику'),()=>editor(row,f,edit));
-      if(native&&!cached.fallback&&!f.check&&isDispute(f)){
+      if(secondEngine&&!cached.fallback&&!f.check&&isDispute(f)){
         if(verifyWindow(f,cached.duration))button(row,t('Check again','Перепроверить'),()=>verify([f]),'again');
         else add(row,'p',t('Check this passage manually.','Проверьте фрагмент вручную.'),'muted');
       }

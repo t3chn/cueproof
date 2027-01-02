@@ -1,0 +1,90 @@
+name: Check downloads from the live bilingual site
+on:
+  workflow_dispatch:
+    inputs:
+      page_sha256:
+        description: SHA-256 of the exact public HTML served by the site
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PW_CURRENT: '1'
+  npm_config_cache: ${{ github.workspace }}/target/ci/npm
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/ci/browsers
+jobs:
+  downloads:
+    if: github.repository == 't3chn/cueproof' && !github.event.repository.private && github.ref == 'refs/heads/main' && github.actor == 't3chn' && github.triggering_actor == 't3chn'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-2022, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare an isolated desktop browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix target/desktop/pw-new --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == ARM64 ]]; then
+            node target/desktop/pw-new/node_modules/playwright-core/cli.js install chromium --only-shell
+            shell=$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f \( -name headless_shell -o -name chrome-headless-shell \) -print -quit)
+            test -x "$shell"
+            echo "CHROMIUM_EXECUTABLE=$shell" >> "$GITHUB_ENV"
+          fi
+      - name: Open the real site in both languages and click the download buttons
+        env:
+          PAGE_SHA: ${{ inputs.page_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PAGE_SHA" =~ ^[0-9a-f]{64}$ ]]
+          node landing/downloads.cjs "$PAGE_SHA"
+      - name: Compare anonymous public checksums to this checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download"
+          fetch() {
+            curl -q --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
+              --connect-timeout 20 --max-time 360 --retry 2 -o "$2" "$1"
+          }
+          out=target/site-downloads
+          version=$(node -p "require('./web/release.json').version" | tr -d '\r')
+          fetch "$root/web-v$version/SHA256SUMS" "$out/web/SHA256SUMS"
+          cmp "web/releases/$version.sha256" "$out/web/SHA256SUMS"
+          if [[ -d "$out/desktop" ]]; then
+            fetch "$root/desktop-v0.4.2/SHA256SUMS" "$out/desktop/SHA256SUMS"
+            python -B scripts/test_desktop_download.py "$out/desktop" --checksums-only
+          fi
+          if [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]]; then
+            for file in Cueproof-Duel.html Cueproof-Web-sources.zip; do
+              fetch "$root/web-v$version/$file" "$out/web/$file"
+            done
+            (cd "$out/web" && sha256sum -c SHA256SUMS)
+            python -B landing/build.py --output "$out/web/Cueproof-Duel.html" --check
+            python -m zipfile -t "$out/web/Cueproof-Web-sources.zip"
+            node landing/check.cjs "$out/web/Cueproof-Duel.html"
+          fi
+      - name: Reopen the downloaded file offline, transcribe, correct and compare all eight exports
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(node -p "require('./web/release.json').sha256" | tr -d '\r')
+          node web/tests/portable.cjs target/site-downloads/web/Cueproof-Web.html "$sha" chrome web/release.json
+      - name: Also launch and exercise the stable Desktop download on supported hosts
+        if: matrix.os != 'macos-15-intel'
+        run: python -B scripts/test_desktop_download.py target/site-downloads/desktop

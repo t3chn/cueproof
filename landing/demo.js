@@ -103,7 +103,7 @@ function localize(code, explicit = false) {
   $('#endCredit').title = t.endCredit;
   $('#endCredit').setAttribute('aria-label', t.endCredit);
   $('.paths').setAttribute('aria-label', t.task);
-  $('#copyFallback').href = $('.guideLink').href = desktop.guides[lang];
+  updateLinks();
   $('#apple').href = 'https://support.apple.com/' + (lang === 'ru' ? 'ru-ru' : 'en-us') + '/102445';
   if (game.finished || direct) showFinish(!!game.finished, false);
   else renderGame();
@@ -113,3 +113,4 @@ function localize(code, explicit = false) {
 $$('[data-lang]').forEach(button => { button.onclick = () => localize(button.dataset.lang, true); });
 localize(initialLanguage());
 detectSystem();
+if (new URL(location.href).searchParams.get('download') === '1') showFinish(false);

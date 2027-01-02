@@ -11,6 +11,8 @@ const game = path.resolve(process.argv[2] || 'target/Cueproof-Duel.html');
 const url = pathToFileURL(game).href;
 const version = fs.readFileSync('desktop/Cargo.toml', 'utf8').match(/^version = "([^"]+)"/m)[1];
 const release = 'https://github.com/t3chn/cueproof/releases/download/desktop-v' + version + '/';
+const web = require('../web/release.json');
+const webUrl = 'https://github.com/t3chn/cueproof/releases/download/web-v' + web.version + '/' + web.file;
 const options = process.env.CHROMIUM_EXECUTABLE ? {executablePath: process.env.CHROMIUM_EXECUTABLE} : {channel: 'chrome'};
 const issues = [];
 const results = process.env.CUEPROOF_QA_DIR;
@@ -147,6 +149,14 @@ async function exercise(page, locale, tmp) {
     assert.equal(await page.isVisible('#macHelp'), target.startsWith('macos'));
     await checkLayout(page);
   }
+  await page.click('#alternative');
+  assert.equal(await page.getAttribute('#download', 'href'), webUrl);
+  assert.equal(await page.getAttribute('#download', 'download'), web.file);
+  assert.match(await page.innerText('#unpack'), /Cueproof-Web\.html/);
+  assert.match(await page.innerText('#notice'), ru ? /Бета/ : /beta/i);
+  assert.ok(!(await page.isVisible('#macHelp')));
+  assert.match(await page.getAttribute('.guideLink', 'href'), /\/web\/guide/);
+  await checkLayout(page);
   await page.click('.sampleLink');
   await page.click('#samplePlay');
   const voice = 'desktop/examples/satellite-' + locale + '.wav';
@@ -181,7 +191,7 @@ async function exercise(page, locale, tmp) {
   await heard(page, clip(rounds[0][0]));
   assert.equal(await page.getByRole('link', {name: /heurema\.dev/}).count(), 1);
   await page.close();
-  mark(locale + ' · 3 voiced rounds, 2 modes, 4 download links, sample WAV and both SRTs, score card and challenge OK');
+  mark(locale + ' · 3 voiced rounds, 2 modes, 5 download links, sample WAV and both SRTs, score card and challenge OK');
 }
 
 async function run() {
@@ -193,10 +203,10 @@ async function run() {
       await exercise(await open(browser, locale === 'ru' ? 'ru-RU' : 'en-US', w, h), locale, temp);
     }
     const profiles = [
-      ['Macintosh', 'MacIntel', 'arm', 'macos-arm64'],
-      ['Macintosh', 'MacIntel', 'x86', null],
+      ['Macintosh', 'MacIntel', 'arm', 'web'],
+      ['Macintosh', 'MacIntel', 'x86', 'web'],
       ['Windows NT 10.0; Win64', 'Win32', 'x86', 'windows-x64'],
-      ['Windows NT 10.0; ARM64', 'Win32', 'arm', null],
+      ['Windows NT 10.0; ARM64', 'Win32', 'arm', 'web'],
       ['Linux x86_64', 'Linux', 'x86', 'linux-x64'],
       ['Linux aarch64', 'Linux', 'arm', 'linux-arm64'],
       ['Linux i686', 'Linux', 'x86', null, '32'],
@@ -207,15 +217,29 @@ async function run() {
     for (const [userAgent, platform, arch, expected, bits, maxTouchPoints] of profiles) {
       const page = await open(browser, 'de-DE', 320, 660, url, {userAgent, platform, arch, bits, maxTouchPoints});
       assert.equal(await page.getAttribute('html', 'lang'), 'en');
+      const quick = platform === 'MacIntel' && expected === 'web';
+      assert.equal(await page.isVisible('#quickWeb'), quick);
+      if (quick) {
+        assert.equal(await page.getAttribute('#quickWeb','href'), webUrl);
+        assert.equal(await page.getAttribute('#quickWeb','download'), web.file);
+      }
       await page.click('.why');
       assert.equal(await page.isVisible('#mobileLink'), expected === 'phone');
       assert.equal(await page.isVisible('#systems'), expected === null);
-      if (expected && expected !== 'phone') {
+      if (expected === 'web') {
+        assert.equal(await page.getAttribute('#download', 'href'), webUrl);
+        assert.equal(await page.isVisible('#alternative'), platform === 'MacIntel' && arch === 'arm');
+      } else if (expected && expected !== 'phone') {
         assert.ok((await page.getAttribute('#download', 'href')).includes('-' + expected + '.'));
       } else assert.equal(await page.getAttribute('#download', 'href'), null);
       await checkLayout(page);
       await page.click('[data-lang=ru]');
       assert.match(await page.innerText('#purpose'), /слушает видео/);
+      if (expected==='web') {
+        assert.equal(await page.getAttribute('#download', 'href'), webUrl);
+        assert.match(await page.innerText('#unpack'), /Загрузок/);
+        assert.match(await page.getAttribute('.editionGuide', 'href'), /guide\.ru\.md$/);
+      }
       await checkLayout(page);
       await page.close();
     }

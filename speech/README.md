@@ -1,6 +1,6 @@
 # Earlier browser experiment
 
-This page documents the Vosk prototype. For current offline speech recognition, listening suggestions and Codex, use [Cueproof Desktop](../desktop/README.md). [Инструкция на русском](../desktop/README.ru.md). The file below is a local build output.
+This page documents the Vosk prototype. For the current single-file browser app, use [Cueproof Web](../web/guide.md). For current offline speech recognition, listening suggestions and Codex, use [Cueproof Desktop](../desktop/README.md). [Инструкция на русском](../desktop/README.ru.md). The file below is a local build output.
 
 ## Cueproof Video preview
 

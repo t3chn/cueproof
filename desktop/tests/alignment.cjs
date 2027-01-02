@@ -717,3 +717,56 @@ test('a percentage at the end belongs to the amount unless another line claims i
   assert.equal(r.matched,2);
   assert.equal(r.findings.length,0);
 });
+
+test('two timed readings expose an omitted phrase before a repeated opening word',()=>{
+ const before=cue('we open the gate',.5,1.8),after=cue('I promise to help them',3.4,4.9,2);
+ const source=(prefix,edge)=>[...words(before.text,.5),...words(prefix,1.93),...words(edge+' promise to help them',3.4)];
+ const cause=source('i hear the signal','ay'),formatted=source('i hear the signal','I');
+ const original=[before,after],snapshot=JSON.stringify([original,cause,formatted]);
+ const r=check(original,cause,formatted);
+ assert.equal(r.matched,2);
+ assert.equal(r.findings.length,1);
+ const missing=found(r,'missing')[0];
+ assert.equal(missing.speech,'i hear the signal');
+ assert.equal(missing.from,1930);
+ assert.equal(missing.to,3090);
+ assert.ok(prioritySpeech(missing));
+ const corrected=[before,cue(missing.speech,1.93,3.09,2),{...after,index:3}];
+ const reviewed=check(corrected,cause,formatted);
+ assert.equal(reviewed.matched,3);
+ assert.equal(reviewed.findings.length,0);
+ assert.equal(snapshot,JSON.stringify([original,cause,formatted]));
+ // Distinct decoder words, disputed clocks and covered intervals cannot create this suggestion.
+ const distorted=formatted.map((w,i)=>i===6?{...w,start:w.start+.14}:w);
+ for(const other of [source('i hear the music','I'),distorted,[]]){
+   assert.equal(found(check(original,cause,other),'missing').length,0);
+ }
+ assert.equal(found(check([before,{...after,start:2100}],cause,formatted),'missing').length,0);
+});
+
+test('a repeated ending cannot hide an uncaptioned phrase or a disputed negative',()=>{
+ const a=cue('он снова позвал их',.5,1.8),b=cue('мы снова открыли ворота',3.4,4.9,2);
+ const speech=(edge,line)=>[...words('он снова позвал '+edge,.5),...words(line,1.93),...words(b.text,3.4)];
+ const gap='мы хорошо знаем их',shown=speech('их',gap);
+ const r=check([a,b],speech('ах',gap),shown);
+ assert.equal(r.matched,2);
+ assert.equal(found(r,'missing').length,1);
+ assert.equal(found(r,'missing')[0].speech,gap);
+ const risk=check([a,b],speech('не',gap),shown);
+ const dispute=found(risk,'text')[0];
+ assert.equal(dispute.cue.index,1);
+ assert.equal(dispute.speech,'он снова позвал не');
+ assert.ok(dispute.sensitive&&prioritySpeech(dispute));
+ assert.equal(found(risk,'missing')[0].speech,gap);
+ assert.equal(found(check([a,b],speech('ах','вижу их'),speech('их','вижу их')),'missing').length,0);
+});
+
+test('do not spill a local clock error into the gap on a continuous track',()=>{
+ const a=cue('we open the door',.5,1.8),b=cue('I promise to help them',3.4,4.9,2);
+ const make=edge=>[...words(a.text,.5),...words('i hear the signal',1.93),...words(edge+' promise to help them',3.4)];
+ // A badly mistimed neighbouring caption still owns speech that overlaps its clock.
+ for(const end of [2450,3300,4050]){
+   const r=check([{...a,end},b],make('ay'),make('I'));
+   assert.equal(found(r,'missing').length,0);
+ }
+});

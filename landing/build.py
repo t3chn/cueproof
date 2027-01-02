@@ -51,7 +51,13 @@ def render():
         name = f'Cueproof-{version}-{platform}.{ext}'
         links[platform] = dict(file=name, mb=round(archives[platform] / 1e6),
                                href=f'{REPO}/releases/download/{tag}/{name}')
-    guides = dict(en=REPO + '/blob/main/desktop/README.md', ru=REPO + '/blob/main/desktop/README.ru.md')
+    web = json.loads(read(ROOT / 'web/release.json'))
+    file = web['file']
+    href = f"{REPO}/releases/download/web-v{web['version']}/{file}"
+    links['web'] = dict(file=file, mb=round(web['bytes'] / 1e6), href=href)
+    guides = {key: {lang: REPO + '/blob/main/' + path + suffix
+                    for lang, suffix in [('en', '.md'), ('ru', '.ru.md')]}
+              for key, path in [('desktop', 'desktop/README'), ('web', 'web/guide')]}
     examples = {}
     for locale in ['en', 'ru']:
         stem = 'satellite-' + locale
@@ -65,7 +71,8 @@ def render():
         'CREDITS': html.escape(read(ASSETS / 'recordings.txt')),
         'LICENSES': html.escape('\n\n'.join(read(f) for f in sorted(ASSETS.glob('*-OFL.txt')))),
         'RELEASE': f'{REPO}/releases/tag/{tag}',
-        'DESKTOP': to_js(dict(version=version, downloads=links, guides=guides)),
+        'WEBLINK': href,
+        'DESKTOP': to_js(dict(version=version, webVersion=web['version'], downloads=links, guides=guides)),
         'SOUND': to_js({key: data('audio/wav', ASSETS / (key + '.wav')) for key in CLIPS}),
         'EXAMPLES': to_js(examples),
         'SCRIPTS': '\n'.join(read(HERE / name) for name in ['copy.js', 'game.js', 'install.js', 'demo.js'])

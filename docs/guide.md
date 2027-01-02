@@ -1,4 +1,6 @@
-# Cueproof guide
+# Cueproof CLI and standalone text comparison · 0.3.1
+
+To create or check subtitles from a recording, start with [Cueproof Web](../web/guide.md) or [Desktop](../desktop/README.md). This guide covers the text-only command line and Cueproof.html.
 
 [Back to Cueproof](../README.md)
 
@@ -51,6 +53,8 @@ Use trusted UTF-8 files in the same language. SRT needs numbered blocks, blank s
 Text uses Unicode NFC and collapses whitespace. Line and cue breaks count as spaces. Missing spaces, markup, word highlighting, intentional edits and reflow in scripts without spaces can trigger review. Each pair is read into memory. Cueproof cannot check speech against audio or detect errors shared by both files.
 
 ## Verify a download
+
+For the [Web beta](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/SHA256SUMS) or [Desktop 0.4.2](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/SHA256SUMS), choose the checksums for that edition and compare the exact filename.
 
 Compare the file hash with its line in [CLI v0.3.1 checksums](https://github.com/t3chn/cueproof/releases/download/v0.3.1/SHA256SUMS). Replace FILE with the downloaded file path. Use `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. This checks integrity only.
 

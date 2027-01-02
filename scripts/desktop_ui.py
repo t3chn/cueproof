@@ -46,7 +46,7 @@ assert lengths.keys()=={'ru','en'}
 scan='const SCAN_SECONDS = '+json.dumps(lengths)+';\n'
 for name,content in [
     ('index.html',page),
-    ('decode.js',text(deps/'dist/bundles/mediabunny.min.cjs')+'\n;\n'+scan+text('gui/embedded.js')+'\n'+text('gui/decode.js')),
+    ('decode.js',text(deps/'dist/bundles/mediabunny.min.cjs')+'\n;\n'+scan+text('gui/native-asr.js')+'\n'+text('gui/embedded.js')+'\n'+text('gui/decode.js')),
     ('review.js',text('gui/alignment.js')+'\n'+text('gui/subtitles.js')+'\n'+text('gui/review.js'))
 ]:
     (dest/name).write_text(content,encoding='utf8',newline='\n')

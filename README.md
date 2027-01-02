@@ -1,38 +1,49 @@
 # Cueproof
 
-**Turn a recording into subtitles. Catch the words that came out wrong.**
+**You said “satellite”. The subtitles say “radio”.** Cueproof plays the exact line so you can hear the difference, fix it and save a new SRT. If you only have a recording, it can write the first draft too.
 
-[Download for Mac · Apple Silicon](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-macos-arm64.zip) · [Windows x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-windows-x64.zip) · [Linux x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-x64.tar.gz) · [Linux ARM64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-arm64.tar.gz) · [Инструкция на русском](desktop/README.ru.md)
+[**Download Web beta · 262 MB**](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/Cueproof-Web.html) · [**Choose your version**](https://cueproof.heurema.dev/?lang=en&download=1) · [По-русски](README.ru.md)
 
-Cueproof listens to English and Russian speech on your computer. Both models come with the app. No account, upload or terminal needed.
+## One file for Mac, Windows and Linux
 
-Extract the whole archive. Open **Cueproof.app** on Mac, **Cueproof.exe** on Windows or **Cueproof** on Linux. A tab opens in your browser. Choose either mode and click **Try a sample** to start without a file.
+1. Download **Cueproof-Web.html**. Open it in Chrome on your computer. You can go offline now.
+2. Select **Check subtitles → Try a sample**. Click the time by “radio” to hear what was said. Or drop in your own video and SRT.
+3. Choose **Edit → Use heard text → Apply**. Click **Save new SRT** and check your Downloads folder.
 
-## What do you have?
+![The Web example flags a timing problem, a missing sentence and radio instead of satellite](web/check-en.png)
 
-**Just a recording?** Open **Create subtitles**. Drop in the video or audio, choose the spoken language and start. Click any time to hear the line. Edit the words or the timing, then **Download SRT**.
+**Starting with just a video or audio file?** Choose **Create subtitles**, add the recording and choose English or Russian. Click **Create subtitles** below the recording. Select any time to listen, edit the words or timing, then click **Download SRT**.
 
-![A recording turned into editable English subtitles with timing and a highlighted uncertain word](desktop/create-en.png)
+[Step-by-step Web guide](web/guide.md) · [Web beta release](https://github.com/t3chn/cueproof/releases/tag/web-v0.5.0-beta.1) · [Checksums](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/SHA256SUMS)
 
-**Already have subtitles?** Open **Check subtitles**. Add your recording and its SRT. Cueproof points you to likely mistakes. Listen to the flagged lines, make your edits and **Save new SRT**. The original stays untouched.
+The speech model runs on your computer. No account, upload, extension, server or terminal needed. The footer says **Cueproof Web · Preview**. Download your work before closing the tab. Check names, numbers and negatives by ear. Performance and audio support depend on the recording and browser.
 
-![The speaker says “satellite” but the subtitles say “radio”](desktop/example.png)
+## Which version should I use?
+
+| If you want to… | Choose |
+| --- | --- |
+| Start on a Mac, including Intel, or use one offline file on any supported computer | [Web 0.5.0-beta.1](web/guide.md) with local GigaAM speech recognition |
+| Get a second listen from Whisper or connect your own text model | [Desktop 0.4.2](desktop/README.md) |
+| Check two subtitle exports without audio | **Compare files** in Web or the [standalone comparison tool](#compare-two-subtitle-files) |
+| Check a folder of files in a script | [CLI 0.3.1](docs/guide.md) |
+
+### Desktop 0.4.2 is still available
+
+[Windows x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-windows-x64.zip) · [Linux x64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-x64.tar.gz) · [Linux ARM64](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-linux-arm64.tar.gz) · [Mac · Apple Silicon](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-0.4.2-macos-arm64.zip)
+
+Extract the whole archive. Open **Cueproof.exe** on Windows, **Cueproof** on Linux or **Cueproof.app** on macOS 14+ with Apple Silicon. A browser tab opens. The downloads lack a verified publisher signature and Apple notarization. macOS may block the app. **Web is the default on Mac.** You can use it without changing security settings.
+
+[Desktop setup](desktop/README.md) · [Second opinions and connectors](desktop/CONNECTORS.md) · [Desktop checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/SHA256SUMS) · [Desktop privacy](desktop/README.md#feedback-and-privacy)
 
 ## Can you hear the difference?
 
-[![Ear vs Subs, an audio quiz in English and Russian](landing/ear-vs-subs.png)](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html)
+[![Ear vs Subs, an audio quiz in English and Russian](landing/ear-vs-subs.png)](https://cueproof.heurema.dev/?lang=en)
 
-[**Play Ear vs Subs in English or Russian**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html) · [**Сыграть в «Ухо против титров»**](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html)
+[**Play in English**](https://cueproof.heurema.dev/?lang=en) · [**Сыграть на русском**](https://cueproof.heurema.dev/?lang=ru) · [Download the offline game](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/Cueproof-Duel.html)
 
-Download one HTML file and open it in your browser. Three voices, two subtitles per round. Did the speaker say the Moon is covered in dust or ducks? Switch **EN / RU** for a different set of recordings. Try the example to hear one clip and download the original and corrected subtitles.
+Three voices, two subtitles per round. Is the Moon covered in dust or ducks? Switch **EN / RU** for different recordings. The quiz also includes a sample with the original and corrected SRT.
 
-## About Desktop 0.4.2
-
-Mac requires Apple Silicon and macOS 14 or later. The downloads have no verified publisher signature or Apple notarization. [First steps and system requirements](desktop/README.md) · [Release notes](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.2) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/SHA256SUMS)
-
-Speech recognition can miss words. Check names, numbers and negatives by ear. **Play in order** skips to flagged clips. Ask Whisper for a second listen or [connect your own text model](desktop/CONNECTORS.md) after the offline check. [Five-hour review test](research/2026-12-29-listening.md) · [Subtitle creation tests](research/2026-12-29-create.md)
-
-Have an idea or found a bug? Choose **Talk to us** at the bottom of the app. **Share usage summary** is separate and optional. [See exactly what it includes](desktop/README.md#feedback-and-privacy).
+[Send feedback](https://cueproof.heurema.dev/?lang=en#feedback) · [Web source and checks](web/README.md) · [Desktop listening study](research/2026-12-29-listening.md) · [Creation tests](research/2026-12-29-create.md)
 
 ## Compare two subtitle files
 
@@ -61,11 +72,11 @@ The black bar **A** shows the original timing. The orange bar **B** shows when t
 | **Timing unchecked** | Review the marked lines. Edits or repeated phrases can make the match uncertain. |
 | **No issues found** | No differences requiring review at your chosen tolerance. |
 
-The default tolerance is a quarter of a second. The downloadable HTML compares two files. If both copies have the same mistake, it can pass unnoticed.
+The default tolerance is a quarter of a second. This smaller Cueproof.html download compares two files. If both copies have the same mistake, it can pass unnoticed.
 
 ### Privacy and limits for the standalone page
 
-The standalone page reads the files you choose and leaves them untouched. The page includes the comparison engine and runs it locally in a background worker. You can cancel a check or switch between English and Russian.
+The standalone Cueproof.html page reads the files you choose and leaves them untouched. The page includes the comparison engine and runs it locally in a background worker. You can cancel a check or switch between English and Russian.
 
 Use a current desktop browser with JavaScript and WebAssembly enabled. The page accepts up to 256 MiB per pair. Large transcripts and many differences can exhaust browser memory sooner. Use trusted UTF-8 files. [File requirements and limits](docs/guide.md#what-you-need).
 
@@ -73,4 +84,4 @@ Use a current desktop browser with JavaScript and WebAssembly enabled. The page 
 
 The [command-line tools](https://github.com/t3chn/cueproof/releases/tag/v0.3.1) compare subtitle exports using the same Rust engine as Cueproof.html. [Compare folders, save a report or set up CI](docs/guide.md).
 
-[Verify a download](docs/guide.md#verify-a-download) · [MIT license](LICENSE)
+[Verify a CLI download](docs/guide.md#verify-a-download) · [MIT license](LICENSE)

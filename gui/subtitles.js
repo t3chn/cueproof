@@ -34,7 +34,8 @@ const subtitleDrafts=(()=>{
         previous.adjusted=true;
       }
       const unsure=!Number.isFinite(item.conf)||item.conf<.62;
-      result.push({start,end,text,unsure,low:Number.isFinite(item.conf)&&item.conf>=0&&unsure,
+      result.push({start,end,text,unsure:unsure||!!item.numberCheck,unitCheck:item.numberCheck,
+        low:Number.isFinite(item.conf)&&item.conf>=0&&unsure,
         adjusted:start!==a||end!==b});
       floor=start+1;
     }
@@ -56,7 +57,31 @@ const subtitleDrafts=(()=>{
       if(w.unsure)fmt[j].unsure=true;
       if(w.adjusted)fmt[j].adjusted=true;
     }
-    return fmt;
+    return keepSpokenUnit(raw,fmt);
+  }
+  // Formatting may drop a spoken percentage or leave a fragment attached
+  // to the digits. Keep the literal reading only when all ordered amounts
+  // and the surrounding words agree. Never change an imported subtitle.
+  function keepSpokenUnit(raw,fmt){
+    if(raw.length>256||fmt.length>256||
+       !raw.some(w=>/^(?:percent|cent|процент(?:а|ов)?|%)$/iu.test(w.text)))return fmt;
+    const heard=raw.flatMap(w=>tokens(w.text));
+    const written=fmt.flatMap(w=>tokens(w.text)).map(k=>k.replace(/^(\d+)\p{L}+$/u,'$1'));
+    if(!missingPercent(written,heard)||missingPercent(heard,written))return fmt;
+    const context=keys=>rankTokens(keys).keys.filter((k,i,a)=>
+      !((k==='%'||k==='cent')&&/^\d+$/.test(a[i-1]))).join(' ');
+    if(context(heard)!==context(written))return fmt;
+    const same=(a,b)=>tokens(a.text).join(' ')===tokens(b.text).join(' ')&&
+      Math.abs(a.start-b.start)<200&&Math.abs(a.end-b.end)<200;
+    let start=0,end=0;
+    const count=Math.min(raw.length,fmt.length);
+    while(start<count&&same(raw[start],fmt[start]))start++;
+    while(start+end<count&&same(raw.at(-1-end),fmt.at(-1-end)))end++;
+    const part=raw.slice(start,raw.length-end);
+    if(!part.length||start&&fmt[start-1].end>part[0].start||
+        end&&part.at(-1).end>fmt.at(-end).start)return fmt;
+    const before=fmt.slice(0,start),after=fmt.slice(fmt.length-end);
+    return [...before,...part.map(w=>({...w,unitCheck:true,unsure:true})),...after];
   }
   function pieces(words){
     const items=[];
@@ -163,7 +188,8 @@ const subtitleDrafts=(()=>{
   function generate(speech,cps=20){
     const duration=Math.round(Math.min(speech.duration,speech.audioEnd??speech.duration)*1000);
     if(!Number.isSafeInteger(duration)||duration<=0||duration>=360000000000)throw Error('timing');
-    const raw=clean(speech.words,duration),fmt=clean(speech.formatted||[],duration);
+    const raw=clean(speech.words,duration),bridges=new Set();
+    const fmt=clean(numberReadings(speech.words,speech.formatted||[],bridges),duration);
     if(!raw.length)throw Error('silent');
     const cues=[];
     function append(start,end,text,part){
@@ -172,6 +198,7 @@ const subtitleDrafts=(()=>{
       if(part.some(w=>w.unsure))flags.push('confidence');
       if(part.some(w=>w.adjusted||w.incomplete))flags.push('approximate');
       const cue={index:cues.length+1,start,end,text,flags};
+      if(part.some(w=>w.unitCheck))cue.priority=true;
       // A line can inherit uncertainty from the other decoding. Mark only
       // tokens with their own measured confidence and unadjusted word clock.
       if(!speech.fallback&&flags.includes('confidence')){
@@ -185,7 +212,7 @@ const subtitleDrafts=(()=>{
     let f=0;
     for(let start=0;start<raw.length;){
       let end=start+1;
-      while(end<raw.length&&raw[end].start-raw[end-1].end<BREAK_MS)end++;
+      while(end<raw.length&&(raw[end].start-raw[end-1].end<BREAK_MS||bridges.has(raw[end].start)))end++;
       const left=raw[start].start-220,right=raw[end-1].end+220;
       while(f<fmt.length&&(fmt[f].start+fmt[f].end)/2<left)f++;
       const first=f;

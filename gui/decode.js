@@ -1,5 +1,4 @@
 // Loaded in a dedicated worker after the local Mediabunny bundle.
-// Only an audio window crosses loopback. File names, video and SRT never do.
 const {Input, ALL_FORMATS, BlobSource, AudioSampleSink} = Mediabunny;
 const fail = code => { throw new Error(code); };
 
@@ -14,29 +13,16 @@ async function prepare(track){
   if(!loaded.has(bundle)){
     try{
       if(bundle==='dts'){
-        importScripts('/dts.js');
+        if(typeof MediabunnyDts==='undefined')importScripts('/dts.js');
         MediabunnyDts.registerDtsDecoder();
       }else{
-        importScripts('/ac3.js');
+        if(typeof MediabunnyAc3==='undefined')importScripts('/ac3.js');
         MediabunnyAc3.registerAc3Decoder();
       }
       loaded.add(bundle);
     }catch{fail('pack')}
   }
   return track.canDecode();
-}
-
-async function infer(pcm, config, key) {
-  let response;
-  try {
-    response = await fetch('/listen', {
-      method: 'POST', credentials: 'omit', redirect: 'error',
-      headers: {'X-Cueproof': key, 'X-Window': JSON.stringify(config)},
-      body: pcm
-    });
-  } catch { fail('offline'); }
-  if (!response.ok) fail(response.status === 422 ? 'pack' : 'offline');
-  return response.json();
 }
 
 async function decode(track, job, start, end, report) {
@@ -47,8 +33,8 @@ async function decode(track, job, start, end, report) {
   const first = Math.round(rate * start);
   const until = end == null ? Infinity : Math.round(rate * end);
   const windowFrames = rate * (action === 'scan' ? SCAN_SECONDS[language] : 28);
-  // At most one request can be in flight. Fill its successor while native
-  // inference runs, then wait for the previous cut before reusing storage.
+  // Keep at most one lookahead window of undecoded input. Browser workers
+  // may evaluate prepared windows concurrently, but commit them in order.
   const block = new Float32Array(windowFrames * (action === 'scan' ? 2 : 1));
   const words = [], formatted = [];
   // A bounded preview independent of file size. Sample only frames that
@@ -56,11 +42,11 @@ async function decode(track, job, start, end, report) {
   const peaks=action==='scan'?new Uint8Array(Math.ceil(Math.min(160000,job.duration*40))):null;
   let base = first, skip = 0, used = 0, elapsed = 0, windows = 0;
   let scratch = new Float32Array(0);
-  const submit = async last => {
-    if (used <= skip) return;
-    const result = await infer(block.subarray(0, last ? used : windowFrames), {
-      rate, skip, last, language, pass: action
-    }, key);
+  const ready=[];
+  const commit=async()=>{
+    const {base,answer}=ready.shift();
+    const result=answer.complete?await answer.complete():answer;
+    if(result.advance!==answer.advance||result.skip!==answer.skip)fail('decode');
     for (const [arr, source] of [[words, result.words], [formatted, result.formatted || []]]) {
       for (const word of source) {
         word.start += base / rate;
@@ -68,6 +54,16 @@ async function decode(track, job, start, end, report) {
         arr.push(word);
       }
     }
+    fallback ||= !!result.fallback;
+    elapsed += result.elapsed_ms;
+    windows++;
+    report((base+result.advance+result.skip)/rate,windows,words.length,fallback);
+  };
+  const submit = async last => {
+    if (used <= skip) return;
+    const result = await infer(block.subarray(0, last ? used : windowFrames), {
+      rate, skip, last, language, pass: action
+    }, key,job.duration);
     if(peaks){
       const scale=peaks.length/(job.duration*rate);
       for(let i=skip;i<result.advance+result.skip;i+=16){
@@ -77,14 +73,12 @@ async function decode(track, job, start, end, report) {
         if(v>peaks[j])peaks[j]=v;
       }
     }
-    fallback ||= !!result.fallback;
-    elapsed += result.elapsed_ms;
-    windows++;
+    ready.push({base,answer:result});
+    if(ready.length>=(result.capacity||1))await commit();
     base += result.advance;
     skip = result.skip;
     used -= result.advance;
     if (!last) block.copyWithin(0, result.advance, result.advance + used);
-    report((base + skip) / rate, windows, words.length, fallback);
   };
 
   let pending = null, failure, fallback=false;
@@ -158,13 +152,14 @@ async function decode(track, job, start, end, report) {
   }
   if (failure) throw failure;
   await submit(true);
+  while(ready.length)await commit();
   return {words, formatted, audioEnd, windows, elapsed, peaks, fallback};
 }
 
 async function run(job) {
   if(job.action==='extract'){
     try {
-      return embeddedText(job.file,job.selection,(progress,total)=>postMessage({progress,total}));
+      return await embeddedText(job.file,job.selection,(progress,total)=>postMessage({progress,total}),job.readSlice);
     } catch (err) {
       if(['capacity','emptyTrack','interrupted'].includes(err.message)||err.name==='NotReadableError')throw err;
       fail('embedded');
@@ -172,12 +167,12 @@ async function run(job) {
   }
   let embedded={tracks:[]};
   if(job.action==='probe'){
-    try { embedded=embeddedText(job.file); }
+    try { embedded=await embeddedText(job.file,null,undefined,job.readSlice); }
     catch { embedded.unsupported=true; }
   }
   // A read-ahead failure can happen while the model is busy. Report it
   // immediately instead of treating the last successful packet as EOF.
-  const source=new BlobSource(job.file,{maxCacheSize:8*1024*1024,
+  const source=sourceFor(job,{maxCacheSize:8*1024*1024,
     handleUnhandledError:()=>postMessage({error:'interrupted'})});
   const input = new Input({formats:ALL_FORMATS,source});
   try {
@@ -217,7 +212,8 @@ async function run(job) {
       // A shorter audio track is valid. Check the File snapshot before
       // publishing any result if decoding ended unexpectedly early.
       try {
-        if ((await job.file.slice(-1).arrayBuffer()).byteLength!==1) fail('interrupted');
+        const tail=job.readSlice?await job.readSlice(job.file.size-1,job.file.size):await job.file.slice(-1).arrayBuffer();
+        if (tail.byteLength!==1) fail('interrupted');
       } catch { fail('interrupted'); }
     }
     if (!data.words.length) fail('silent');
@@ -231,11 +227,12 @@ async function run(job) {
 
 self.onmessage=async ({data})=>{
   try {
+    if(data.port)attachReader(data);
     const result=await run(data);
     postMessage({result},result.pcm ? [result.pcm.buffer] : result.peaks ? [result.peaks.buffer] : []);
   } catch (err) {
     const known=['noaudio','codec','rate','gap','silent','offline','pack','media','interrupted','capacity','embedded','emptyTrack'];
     const stale=['NotReadableError','NotFoundError'].includes(err?.name);
     postMessage({error:stale?'interrupted':known.includes(err?.message)?err.message:'decode'});
-  }
+  } finally { data.port?.close(); }
 };

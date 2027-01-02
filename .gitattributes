@@ -3,6 +3,8 @@ research/*.json text eol=lf
 # These shell scripts also run on Unix when staged from another host.
 *.sh text eol=lf
 desktop/releases/*.sha256 text eol=lf
+web/releases/*.sha256 text eol=lf
+web/NOTICES.md text eol=lf
 desktop/tests/fixtures/*.srt text eol=lf
 landing/assets/*.srt text eol=lf
 landing/assets/*.txt text eol=lf

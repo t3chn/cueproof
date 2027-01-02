@@ -62,7 +62,13 @@ const desk = (()=>{
     if(!response.ok||!value)throw Error(value?.error||'session');
     return value;
   }
-  return {get build(){return build},decode,connector,review:(params,signal)=>job('review',params,signal)};
+  async function sample(language,signal){
+    const stem='satellite-'+language;
+    const res=await fetch('/'+stem+'.wav',{signal:signal,credentials:'omit',redirect:'error'});
+    if(!res.ok)throw Error('pack');
+    return res.blob();
+  }
+  return {get build(){return build},sample,decode,connector,review:(params,signal)=>job('review',params,signal)};
 })();
 
 async function recognize(file,language,signal,progress){

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#ffdf18">
 <meta name="cueproof-duel" content="">
 <title>Cueproof · Ear vs Subs</title>
+<meta name="description" content="Create subtitles or check an SRT against the recording. Cueproof Web runs offline in a desktop browser. English and Russian.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32'%3E%3Cpath fill='%23151417' d='M5 2h27l-4 12H1zm4 16h27l-4 12H5z'/%3E%3C/svg%3E">
 <style>
 @@FONTS@@
@@ -48,6 +49,8 @@
         <p id="invite"></p>
         <button id="start" class="punch"><span data-i="start"></span><svg aria-hidden="true"><use href="#play"/></svg></button>
         <p class="under" data-i="headphones"></p>
+        <button class="shortcut" id="shortcut" data-get><svg aria-hidden="true"><use href="#save"/></svg><span data-i="shortcut"></span></button>
+        <a class="shortcut" id="quickWeb" rel="noreferrer" download hidden><svg aria-hidden="true"><use href="#save"/></svg><span></span></a>
       </div>
       <div id="roundBody" hidden>
         <h2 id="question" tabindex="-1"></h2>
@@ -81,6 +84,7 @@
       <div id="installer">
         <div class="getRow" id="getRow" hidden>
           <a id="download" class="punch" rel="noreferrer"><svg aria-hidden="true"><use href="#save"/></svg><span id="cta"></span></a>
+          <button class="switchSystem" id="alternative" hidden></button>
           <button class="switchSystem" id="changeSystem" aria-controls="systems" aria-expanded="false" data-i="change"></button>
         </div>
         <div id="mobileLink" hidden>
@@ -97,6 +101,7 @@
         </div>
         <p id="size"></p>
         <p id="notice"></p>
+        <p id="editionHelp"><span></span> <a class="editionGuide" target="_blank" rel="noreferrer" data-i="guide"></a></p>
         <details id="macHelp" hidden>
           <summary data-i="blocked"></summary>
           <p><button class="inlineAction" data-demo data-i="sample"></button></p>
@@ -171,7 +176,7 @@
   </div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<noscript>Cueproof Desktop · <a href="@@RELEASE@@">Downloads / Скачать</a></noscript>
+<noscript><a href="@@WEBLINK@@">Cueproof Web · Download / Скачать HTML</a> · <a href="@@RELEASE@@">Desktop · Downloads / Скачать</a></noscript>
 <script>
 'use strict';
 const desktop = @@DESKTOP@@;

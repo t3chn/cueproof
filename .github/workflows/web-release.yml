@@ -1,0 +1,75 @@
+name: Build and verify Web beta
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Numeric ID of the owner's Web pre-release draft for this commit
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PW_CURRENT: '1'
+  npm_config_cache: ${{ github.workspace }}/target/ci/npm
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/ci/browsers
+jobs:
+  web:
+    if: github.repository == 't3chn/cueproof' && !github.event.repository.private && github.ref == 'refs/heads/main' && github.actor == 't3chn' && github.triggering_actor == 't3chn'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Restore locked inputs from verified public packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p target/speech target/desktop/pw-new
+          cp speech/package*.json target/speech/
+          npm ci --prefix target/speech --omit=dev --no-audit --no-fund --ignore-scripts
+          npm install --prefix target/desktop/pw-new --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+          python -B web/release.py prepare
+      - name: Reproduce the WebAssembly modules and all release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CARGO_HOME="$PWD/target/desktop/cargo"
+          export RUSTUP_HOME="$PWD/target/ci/rustup"
+          export CARGO_TARGET_DIR="$PWD/target"
+          export CUEPROOF_ASSETS="$PWD/target/desktop/downloads"
+          export RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$PWD=/src"
+          export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown --no-self-update
+          cargo +1.97.1 build --locked --release --lib --target wasm32-unknown-unknown --manifest-path web/Cargo.toml
+          python -B web/kernels/build.py
+          python -B web/release.py build
+      - name: Check speech windows, SIMD, numerical fallback and worker lifecycle
+        run: |
+          node web/tests/windows.cjs
+          node web/tests/kernels.cjs
+          node web/tests/pool.cjs
+          python -B web/tests/runtime.py target/web-deps/onnxruntime-web-1.23.2.tgz target/web-kernels
+      - name: Exercise the actual HTML offline and play both versions of the game
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(node -p "require('./web/release.json').sha256")
+          node web/tests/portable.cjs target/web-release/Cueproof-Web.html "$sha" chrome web/release.json
+          node landing/check.cjs target/web-release/Cueproof-Duel.html
+      - name: Stage matching files only, without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.draft }}
+        run: python -B web/release.py stage

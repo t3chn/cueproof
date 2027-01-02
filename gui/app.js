@@ -18,13 +18,19 @@ function engine() {
         const [a,b] = data.files;
         const ptr = wasm.reserve_bytes(a.size+b.size);
         let pos = ptr;
-        for (const file of data.files) {
-          for (let n=0;n<file.size;n+=1048576) {
-            const part = new Uint8Array(await file.slice(n,n+1048576).arrayBuffer());
-            new Uint8Array(wasm.memory.buffer,pos,part.length).set(part);
-            pos+=part.length;
+        for (const [index,file] of data.files.entries()) {
+          for (let start=0;start<file.size;start+=1048576) {
+            const end=Math.min(start+1048576,file.size);
+            const buffer=await new Promise(resolve=>{
+              data.port.onmessage=e=>resolve(e.data);
+              data.port.postMessage({index,start,end});
+            });
+            if(buffer.byteLength!==end-start)throw Error('interrupted');
+            new Uint8Array(wasm.memory.buffer,pos,buffer.byteLength).set(new Uint8Array(buffer));
+            pos+=buffer.byteLength;
           }
         }
+        data.port.close();
         summary = decode(wasm.compare_files(a.size,/\.json$/i.test(a.name),data.limit));
         if (summary.error) return postMessage(summary);
       }
@@ -79,7 +85,21 @@ function run() {
       if(report) $("output").scrollIntoView({block:"nearest"});
     };
     worker.onerror=()=>{if (active===worker){clearReport();error='failed';draw();}};
-    worker.postMessage({binary:$('engine').textContent,files,limit:Number($('limit').value)});
+    // On file: WebKit can read a File in the tab but not in a worker.
+    // Transfer bounded slices and stop serving the old job on reset.
+    const {port1,port2}=new MessageChannel();
+    port1.onmessage=async({data:{index,start,end}})=>{
+      if(active!==worker)return port1.close();
+      try{
+        const buffer=await files[index].slice(start,end).arrayBuffer();
+        if(active===worker)port1.postMessage(buffer,[buffer]);
+      }catch{
+        port1.close();
+        if(active===worker){clearReport();error='failed';draw()}
+      }
+    };
+    worker.postMessage({binary:$('engine').textContent,files:files.map(({name,size})=>({name,size})),
+      port:port2,limit:Number($('limit').value)},[port2]);
   } catch { clearReport(); error='failed'; draw(); }
 }
 slots.forEach((slot,i)=>{

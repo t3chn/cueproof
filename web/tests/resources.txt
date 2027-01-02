@@ -1,0 +1,5 @@
+# Diagnostic harness only. PyPI binary distributions for macOS ARM64, Linux x64, Windows x64.
+psutil==7.1.3 \
+    --hash=sha256:bc31fa00f1fbc3c3802141eede66f3a2d51d89716a194bf2cd6fc68310a19880 \
+    --hash=sha256:3bb428f9f05c1225a558f53e30ccbad9930b11c3fc206836242de1091d3e7dd3 \
+    --hash=sha256:f39c2c19fe824b47484b96f9692932248a54c43799a84282cfe58d05a6449efd

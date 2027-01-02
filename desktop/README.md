@@ -1,8 +1,10 @@
-# Create subtitles or check an existing SRT
+# Cueproof Desktop 0.4.2
+
+[**On Mac? Start with Web**](../web/guide.md) · [Download Web for Mac, Windows or Linux](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/Cueproof-Web.html)
 
 **Only have a recording?** [Create timed subtitles](#create-subtitles-from-one-recording) from video or audio. **Already have an SRT?** [Check it against the recording](#check-your-own-recording) and save a corrected copy.
 
-[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html)
+[Инструкция на русском](README.ru.md) · [Play Ear vs Subs](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/Cueproof-Duel.html)
 
 ## Download Cueproof Desktop
 
@@ -14,9 +16,9 @@ The app opens a browser tab on your computer. Your recording stays on the device
 
 [Desktop 0.4.2](https://github.com/t3chn/cueproof/releases/tag/desktop-v0.4.2) has no publisher signature or Apple notarization. Your system may warn or block launch. Intel Macs are not supported. [System requirements](#what-to-expect) · [Checksums](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/SHA256SUMS)
 
-**Mac won’t open the app?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app.
+**Mac won’t open the app?** Check the alert against [Apple’s guide](https://support.apple.com/en-us/102445). If you are unsure where the file came from, close the alert. The walkthrough below shows the three edits without running the app. On an Intel Mac or if macOS blocks the app, [open Web in Chrome](../web/guide.md). You can leave security settings unchanged.
 
-**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/desktop-v0.4.2/Cueproof-Duel.html), open it in your browser and click **Try an example** (**Example** on small screens). Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
+**Listen before you download the app.** Download the [single HTML game](https://github.com/t3chn/cueproof/releases/download/web-v0.5.0-beta.1/Cueproof-Duel.html), open it in your browser and click **Try an example** (**Example** on small screens). Does the speaker say “radio” or “satellite”? Click **RU** for a different set of recordings.
 
 ## Create subtitles from one recording
 

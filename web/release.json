@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "passed": true,
+  "version": "0.5.0-beta.1",
+  "file": "Cueproof-Web.html",
+  "bytes": 262461082,
+  "sha256": "bea49ce254b2a7bd4a42d5135038a72d45ef2746fa2f09d3d2bf6318673599d6",
+  "modules": {
+    "cueproof.wasm": "6e43369ec1f97c4d41cb65863c7406a630144d572052ff0cc8fde5a7c1f1f251",
+    "cueproof_web.wasm": "d3728d57e691d38a267dc898a2b23929a8618e84e027fd53f51e99ad555e7435",
+    "gather.wasm": "9edbaf6e75b3636775e9493d568e76d9b7401b92fd098599c338a8b4310fb160",
+    "gemm.wasm": "924b6708bec4cf1e0710a6c27111ca8761b757c3bdcfb1c82e3bd8ea5056de92",
+    "narrow.wasm": "964abbe31bf20b0e7f865deb3f270431ab2684e1d818563223b2b36055ae4a61",
+    "wide.wasm": "7906059ccb84f5c3ee7367dbd87b4b83d9ab178a1f6df81308d21a514c1d3c4c"
+  },
+  "inputs": {
+    "en.webm": "e73f76d37f2f0aa3d7ed08e57017420399205426c49d52bd2d0da66a6e91cc6a",
+    "inside.srt": "7f47fb093ef12130fe1b9558f8f458fdf3064fbc04055080a699f1f7eba513c8",
+    "ru.webm": "e13ec545b1d7a2156fa20405390916c7f43c3394d9572f0e0042b02a3af4c750",
+    "silent.mp4": "8d8620b9a1d94905575e547b3977b3fcf6d7c20aaf30bb3c666e962472ed3058"
+  },
+  "exports": {
+    "after-cancel": "8e2132bfa7987a9bfded0c4699c8076d1ea9f3d491e23feea603bb12e34073c3",
+    "en-created": "ec16aef51655212f460305149675907651fa99ac72b26cc9b41c9fc63583ac45",
+    "en-demo-fixed": "33d3794190226b87f4b4d85ce7421f3f35e629129fbf00a990c5ebc520d36954",
+    "en-returned": "ec16aef51655212f460305149675907651fa99ac72b26cc9b41c9fc63583ac45",
+    "ru-created": "8e2132bfa7987a9bfded0c4699c8076d1ea9f3d491e23feea603bb12e34073c3",
+    "ru-demo-fixed": "dae7bbbded440f399442c07a83a64dab7dfb8eed8decfcf02febba2cbe229392",
+    "ru-returned": "8e2132bfa7987a9bfded0c4699c8076d1ea9f3d491e23feea603bb12e34073c3",
+    "text-only": "7f47fb093ef12130fe1b9558f8f458fdf3064fbc04055080a699f1f7eba513c8"
+  }
+}

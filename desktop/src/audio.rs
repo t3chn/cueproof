@@ -1,10 +1,10 @@
 //! Bounded audio windows shared by the desktop interface and the streaming CLI.
 use crate::{
     Result,
-    engine::{Engine, Language, Output, Pass, RATE, Word},
+    speech::{Language, Output, Pass, RATE, Word},
 };
 use serde::{Deserialize, Serialize};
-use std::f64::consts::PI;
+use std::{borrow::Cow, f64::consts::PI};
 
 pub const SECONDS: usize = 28;
 pub const RU_SECONDS: usize = 16;
@@ -46,7 +46,8 @@ impl Request {
             && n <= self.rate * seconds(self.pass, self.language)
             && (self.last || n == self.rate * seconds(self.pass, self.language))
     }
-    pub fn run(self, engine: &mut Engine, input: &[f32]) -> Result<Block> {
+    /// Keep the cut and voice boundaries across synchronous or asynchronous inference.
+    pub fn prepare(self, input: &[f32]) -> Result<(Cow<'_, [f32]>, Window)> {
         if !self.valid(input.len()) || !input.iter().all(|v| v.is_finite() && v.abs() <= 16.0) {
             return Err("invalid audio window".into());
         }
@@ -57,32 +58,76 @@ impl Request {
             boundary(input, rate)
         };
         let slice = &input[..(cut + pad).min(input.len())];
-        let converted;
         let pcm = if rate == RATE {
-            slice
+            Cow::Borrowed(slice)
         } else {
-            converted = resample(slice, rate);
-            &converted
+            Cow::Owned(resample(slice, rate))
         };
         let margin = match (self.pass, self.language) {
             (Pass::Verify, _) => 0,
             (Pass::Scan, Language::Ru) => RATE * 24 / 100,
             (Pass::Scan, Language::En) => RATE / 5,
         };
-        let signal;
-        let mut result = if pcm.len() < RATE / 10 || pcm.iter().all(|v| v.abs() < 0.00001) {
-            Output::default()
-        } else {
-            let audio = if margin > 0 {
-                signal = surround(pcm, margin);
-                &signal[..]
-            } else {
-                pcm
-            };
-            engine.run(audio, self.pass, self.language)?
-        };
         let left = self.skip as f64 / rate as f64;
         let right = cut as f64 / rate as f64;
+        let quiet = pcm.len() < RATE / 10 || pcm.iter().all(|v| v.abs() < 0.00001);
+        let spans = if self.pass == Pass::Scan && !quiet {
+            let first = ((left * RATE as f64).round() as usize).min(pcm.len());
+            let end = ((right * RATE as f64).round() as usize).min(pcm.len());
+            voiced_spans(&pcm[first..end], left)
+        } else {
+            Vec::new()
+        };
+        let samples = if quiet {
+            Cow::Borrowed(&[][..])
+        } else if margin > 0 {
+            Cow::Owned(surround(&pcm, margin))
+        } else {
+            pcm
+        };
+        Ok((
+            samples,
+            Window {
+                cut,
+                pad,
+                margin,
+                left,
+                right,
+                spans,
+            },
+        ))
+    }
+}
+
+pub struct Window {
+    cut: usize,
+    pad: usize,
+    margin: usize,
+    left: f64,
+    right: f64,
+    spans: Vec<(f64, f64)>,
+}
+
+impl Window {
+    pub fn advance(&self) -> usize {
+        self.cut - self.pad
+    }
+
+    pub fn skip(&self) -> usize {
+        self.pad
+    }
+
+    pub fn finish(self, mut result: Output) -> Block {
+        let advance = self.advance();
+        let skip = self.skip();
+        let Self {
+            cut: _,
+            pad,
+            margin,
+            left,
+            right,
+            spans,
+        } = self;
         for words in [&mut result.words, &mut result.formatted] {
             for word in &mut *words {
                 word.start -= margin as f64 / RATE as f64;
@@ -90,7 +135,7 @@ impl Request {
                 // A CTC symbol can fire in the synthetic margin, especially on
                 // quiet English recordings. Nothing outside the physical window
                 // was heard, so assign these emissions to its nearest edge.
-                if self.skip == 0 && word.start < 0. {
+                if left == 0. && word.start < 0. {
                     word.start = 0.;
                     word.end = word.end.max(0.04);
                 }
@@ -101,18 +146,15 @@ impl Request {
             }
             retain_window(words, left, right);
         }
-        if self.pass == Pass::Scan && !result.fallback && !result.words.is_empty() {
-            let first = ((left * RATE as f64).round() as usize).min(pcm.len());
-            let end = ((right * RATE as f64).round() as usize).min(pcm.len());
-            let spans = voiced_spans(&pcm[first..end], left);
+        if !result.fallback && !result.words.is_empty() && !spans.is_empty() {
             refine_edges(&mut result.words, &spans);
             refine_edges(&mut result.formatted, &spans);
         }
-        Ok(Block {
+        Block {
             result,
-            advance: cut - pad,
-            skip: pad,
-        })
+            advance,
+            skip,
+        }
     }
 }
 
@@ -258,7 +300,8 @@ fn boundary(x: &[f32], rate: usize) -> (usize, usize) {
 // Windowed sinc interpolation, with cached phases for common 48 and 44.1 kHz
 // sources. Decimating by dropping samples would alias high frequencies into speech.
 fn resample(x: &[f32], rate: usize) -> Vec<f32> {
-    let count = (x.len() * RATE + rate / 2) / rate;
+    // A 48 kHz window overflows 32-bit sample products after 5.59 seconds.
+    let count = ((x.len() as u64 * RATE as u64 + rate as u64 / 2) / rate as u64) as usize;
     let cutoff = (RATE as f64 / rate as f64).min(1.) * 0.92;
     let radius = (8. / cutoff).ceil() as usize;
     let mut divisor = RATE;
@@ -288,10 +331,10 @@ fn resample(x: &[f32], rate: usize) -> Vec<f32> {
     buf.resize(buf.len() + radius * 2, 0.);
     let mut out = Vec::with_capacity(count);
     for n in 0..count {
-        let offset = n * rate;
-        let phase = (offset % RATE) * phases / RATE;
+        let offset = n as u64 * rate as u64;
+        let phase = (offset % RATE as u64) as usize * phases / RATE;
         let k = &table[phase * radius * 2..(phase + 1) * radius * 2];
-        let samples = &buf[offset / RATE..][..k.len()];
+        let samples = &buf[(offset / RATE as u64) as usize..][..k.len()];
         let mut lanes = [0f32; 4];
         for (i, (&s, &a)) in samples.iter().zip(k).enumerate() {
             lanes[i % 4] += s * a
